@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=yes">
+    <title>Электронная трудовая книжка | Кадры + игровые дни</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+        }
+        body {
+            background: #eef2f7;
+            margin: 0;
+            padding: 12px;
+        }
+        .app-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 32px;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .header {
+            background: #0b2b3b;
+            color: white;
+            padding: 1rem 1.5rem;
+        }
+        .header h1 { font-size: 1.5rem; margin: 0 0 4px; }
+        .header small { opacity: 0.8; font-size: 0.75rem; }
+        .main-panel {
+            display: flex;
+            flex-direction: row;
+            flex-wrap: wrap;
+        }
+        .citizens-panel {
+            flex: 1.2;
+            min-width: 260px;
+            background: #f9fbfd;
+            border-right: 1px solid #dce3ec;
+            padding: 1rem;
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+        .workbook-panel {
+            flex: 2.5;
+            min-width: 280px;
+            padding: 1rem;
+            background: #ffffff;
+            overflow-x: auto;
+        }
+        @media (max-width: 780px) {
+            .main-panel { flex-direction: column; }
+            .citizens-panel { border-right: none; border-bottom: 1px solid #dce3ec; max-height: 45vh; }
+            .workbook-panel { padding: 0.8rem; }
+        }
+        .citizen-card {
+            background: white;
+            border-radius: 20px;
+            padding: 12px 14px;
+            margin-bottom: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            border: 1px solid #e2edf2;
+            cursor: pointer;
+            transition: 0.1s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .citizen-card.selected {
+            background: #e3f0ff;
+            border-left: 5px solid #0b5e7e;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .citizen-info h3 { margin: 0 0 4px; font-size: 1rem; }
+        .citizen-info p { margin: 0; font-size: 0.75rem; color: #2c3e4e; }
+        .reprimand-badge {
+            background: #ffe5e5;
+            border-radius: 30px;
+            padding: 2px 8px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            color: #b91c1c;
+        }
+        .delete-citizen {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            color: #8ba0b5;
+        }
+        .delete-citizen:hover { color: #c00; }
+        .action-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #e2edf2;
+        }
+        .btn {
+            background: #f0f4f9;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.1s;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        .btn-primary { background: #0b5e7e; color: white; }
+        .btn-primary:hover { background: #094a63; }
+        .btn-danger { background: #ffe2e2; color: #b91c1c; }
+        .btn-warning { background: #fff0db; color: #b45f06; }
+        .btn-success { background: #dff0e4; color: #1f6d49; }
+        .workbook {
+            background: white;
+            border: 1px solid #d0dfe9;
+            border-radius: 20px;
+            padding: 16px;
+        }
+        .owner-details {
+            background: #f7fafc;
+            border-radius: 20px;
+            padding: 12px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px,1fr));
+            gap: 6px;
+            font-size: 0.8rem;
+            margin-bottom: 20px;
+        }
+        .entries-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.75rem;
+        }
+        .entries-table th, .entries-table td {
+            border: 1px solid #cbdbe0;
+            padding: 8px 6px;
+            vertical-align: top;
+        }
+        .entries-table th { background: #eef2f7; }
+        .game-day {
+            font-family: monospace;
+            background: #f2f2f2;
+            border-radius: 12px;
+            padding: 2px 6px;
+            font-size: 0.7rem;
+        }
+        .modal-mask {
+            position: fixed;
+            top:0; left:0; width:100%; height:100%;
+            background: rgba(0,0,0,0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(2px);
+        }
+        .modal-card {
+            background: white;
+            max-width: 500px;
+            width: 92%;
+            border-radius: 32px;
+            padding: 1.5rem;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-card input, .modal-card select, .modal-card textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 6px 0 14px;
+            border: 1px solid #ccc;
+            border-radius: 20px;
+            font-size: 0.9rem;
+        }
+        .form-row { display: flex; gap: 12px; flex-wrap: wrap; }
+        .form-row > div { flex: 1; }
+        .reason-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 10px 0;
+        }
+        .reason-preset {
+            background: #eef2ff;
+            border: none;
+            border-radius: 30px;
+            padding: 5px 12px;
+            font-size: 0.75rem;
+            cursor: pointer;
+        }
+        .current-job {
+            background: #e0f0fa;
+            padding: 8px 12px;
+            border-radius: 24px;
+            font-size: 0.8rem;
+            margin-bottom: 20px;
+        }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="header">
+        <h1>📘 ЭЛЕКТРОННАЯ ТРУДОВАЯ КНИЖКА</h1>
+        <small>Форма ТК-4 • Игровые дни (0 … ∞) • Автоувольнение за 3 выговора • Выговоры только при трудоустройстве</small>
+    </div>
+    <div class="main-panel">
+        <div class="citizens-panel">
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;">
+                <button class="btn btn-primary" id="addCitizenBtn">➕ Добавить гражданина</button>
+                <button class="btn" id="refreshListBtn">🔄 Обновить</button>
+            </div>
+            <div id="citizensListContainer"></div>
+        </div>
+        <div class="workbook-panel">
+            <div id="selectedCitizenHeader" style="font-weight: bold; margin-bottom: 10px;">👤 Не выбран</div>
+            <div id="actionButtonsArea" class="action-bar"></div>
+            <div id="workbookContent" class="workbook"><div style="text-align:center; color:#6c8aa5;">Выберите сотрудника</div></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // -------------------- ОРГАНИЗАЦИИ С ПРАВИЛЬНЫМИ ДОЛЖНОСТЯМИ --------------------
+    const ORGANIZATIONS = [
+        { id: "shakhta", name: "Шахта", fullName: "Горнодобывающая организация РФ", head: "Начальник", positions: ["Шахтер"] },
+        { id: "kurier", name: "Курьер", fullName: "Курьерская служба", head: "Начальник", positions: ["Курьер"] },
+        { id: "pochta", name: "Почта", fullName: "Почтовое отделение", head: "Заведующий", positions: ["Почтальон"] },
+        { id: "taksi", name: "Такси", fullName: "Таксопарк", head: "Начальник", positions: ["Водитель такси"] },
+        { id: "avtobus", name: "Автобус", fullName: "Компания ООО «Автобус»", head: "Начальник", positions: ["Водитель автобуса"] },
+        { id: "musorovoz", name: "Мусоровоз", fullName: "Компания ООО «Био»", head: "Заведующий", positions: ["Водитель мусоровоза"] },
+        { id: "razvozchik", name: "Развозчик", fullName: "Компания ООО «Развозка товаров»", head: "Начальник", positions: ["Водитель-развозчик"] },
+        { id: "dalnoboy", name: "Дальнобойщик", fullName: "Компания ООО «Дальние перевозки»", head: "Начальник", positions: ["Дальнобойщик"] },
+        { id: "ess", name: "ЕСС", fullName: "Единая служба спасения", head: "Начальник департамента", positions: ["Водитель","Пожарный","Спасатель","Инспектор","Фельдшер","Врач","Нарколог","Хирург"] },
+        { id: "mvd", name: "МВД", fullName: "Министерство внутренних дел", head: "Генерал", positions: ["Рядовой","Мл. сержант","Сержант","Старшина","Прапорщик","Мл. лейтенант","Лейтенант","Капитан","Майор","Подполковник"] },
+        { id: "voinskaya", name: "Воинская часть", fullName: "Воинская часть №205", head: "Генерал", positions: ["Рядовой","Ефрейтор","Мл. сержант","Сержант","Старший сержант","Старшина","Прапорщик","Младший лейтенант","Лейтенант"] }
+    ];
+    const orgMap = Object.fromEntries(ORGANIZATIONS.map(o => [o.id, o]));
+
+    let citizens = [];
+    let selectedCitizenId = null;
+
+    // --- Подсчёт активных выговоров (по записям) ---
+    function countActiveReprimands(citizen) {
+        let cnt = 0;
+        for (let e of citizen.entries) {
+            if (e.record.includes("Объявлен выговор")) cnt++;
+            else if (e.record.includes("Снят выговор")) cnt = Math.max(0, cnt-1);
+        }
+        return cnt;
+    }
+
+    // Сброс выговоров (при увольнении)
+    function resetReprimands(citizen) {
+        // Добавляем служебную запись о сбросе, но не храним отдельно — просто чистим историю? нет, надо сохранить логику.
+        // Лучше: при увольнении мы добавим запись, а все предыдущие выговоры останутся, но active count обнуляется за счёт того, что мы больше не считаем?
+        // По условию "при увольнении выговоры сбрасываются" — значит, нужно аннулировать их в учёте. Самый чистый способ: добавить запись "Выговоры аннулированы в связи с увольнением"
+        // и больше не учитывать старые. Но чтобы не усложнять, мы просто при увольнении добавим запись о сбросе, и функция countActiveReprimands будет игнорировать всё до этой записи?
+        // Проще: добавить специальную запись "Все выговоры сброшены", а при подсчёте активных считать только после последнего сброса? Это сложно.
+        // Реализуем честно: при увольнении (и автоувольнении) мы удаляем все записи о выговорах? Нельзя — это фальсификация.
+        // По заданию: "при увольнении выговоры сбрасываются" — значит, для новой работы они не учитываются. Для простоты добавим поле `reprimandResetCounter`?
+        // Но у нас уже есть записи. Сделаем так: при увольнении добавляем запись "Выговоры сброшены при увольнении", а функция подсчёта будет считать только выговоры после последнего сброса (или после увольнения).
+        // Лучше: при увольнении мы просто запоминаем, что выговоры обнулены, но исторически они остаются. Для нового трудоустройства они не должны влиять.
+        // Добавим в объект гражданина поле `lastResetDay` (игровой день) и будем считать только выговоры после него.
+        // Но проще: при увольнении просто очистим массив entries от всех записей о выговорах? Нет, это уничтожит историю.
+        // Компромисс: оставляем как есть, но при следующем найме активные выговоры не переносятся — потому что они были до увольнения. Функция считает все выговоры и снятия за всё время, что неверно.
+        // Переделаем: добавим в каждую запись поле `active`? Слишком сложно.
+        // Реализуем через дополнительное поле `reprimandCount` в объекте гражданина, которое будем менять при выговорах/снятиях/увольнении. Это надёжнее.
+    }
+
+    // НОВАЯ СХЕМА: храним активные выговоры числом в объекте citizen.reprimandsActive (0..3)
+    // При выдаче выговора: увеличиваем, при снятии уменьшаем, при увольнении обнуляем.
+    // Это просто и точно соответствует ТЗ.
+    function initReprimandsField(citizen) {
+        if (citizen.reprimandsActive === undefined) {
+            // миграция: посчитаем из записей приблизительно, но проще обнулить
+            citizen.reprimandsActive = 0;
+        }
+    }
+
+    function addReprimand(citizen, inc = 1) {
+        if (!citizen.currentOrgId) return false;
+        citizen.reprimandsActive = Math.min(3, (citizen.reprimandsActive || 0) + inc);
+        return true;
+    }
+    function removeReprimand(citizen) {
+        if (!citizen.currentOrgId) return false;
+        if ((citizen.reprimandsActive || 0) > 0) {
+            citizen.reprimandsActive--;
+            return true;
+        }
+        return false;
+    }
+    function resetReprimandsOnFire(citizen) {
+        citizen.reprimandsActive = 0;
+    }
+
+    // Автоувольнение при 3 выговорах
+    function autoFireIfThree(citizen, dateObj, gameDay, reasonText) {
+        if ((citizen.reprimandsActive || 0) >= 3 && citizen.currentOrgId) {
+            const orgFull = orgMap[citizen.currentOrgId]?.fullName || "организация";
+            const record = `Уволен из "${orgFull}" с должности ${citizen.currentPosition} по причине: 3 выговора (${reasonText || "системное нарушение"})`;
+            addEntryInternal(citizen, dateObj.day, dateObj.month, dateObj.year, gameDay, record);
+            citizen.currentOrgId = null;
+            citizen.currentPosition = null;
+            resetReprimandsOnFire(citizen);
+            saveData();
+            if (selectedCitizenId === citizen.id) {
+                renderWorkbook(citizen);
+                updateActionButtons(citizen);
+            }
+            renderCitizenList();
+            alert(`⚠️ Автоувольнение: у сотрудника 3 выговора!`);
+            return true;
+        }
+        return false;
+    }
+
+    // Универсальная запись в трудовую
+    function addEntryInternal(citizen, day, month, year, gameDay, recordText) {
+        const entryNum = citizen.entries.length + 1;
+        citizen.entries.push({
+            entryNumber: entryNum,
+            dateDay: day,
+            dateMonth: month,
+            dateYear: year,
+            gameDay: gameDay,
+            record: recordText
+        });
+        saveData();
+        if (selectedCitizenId === citizen.id) renderWorkbook(citizen);
+        renderCitizenList();
+    }
+
+    // Модалка с предустановками причин (универсальная)
+    function promptWithPresets(title, presets, needReason = true, callback) {
+        const modalDiv = document.createElement("div");
+        modalDiv.className = "modal-mask";
+        let presetsHtml = '';
+        if (presets.length) {
+            presetsHtml = `<div class="reason-buttons">${presets.map(p => `<button type="button" class="reason-preset" data-preset="${p}">${p}</button>`).join('')}</div>`;
+        }
+        modalDiv.innerHTML = `
+            <div class="modal-card">
+                <h3>${title}</h3>
+                <div class="form-row">
+                    <div><label>📅 День (1-31)</label><input id="dayInp" type="number" value="10" min="1" max="31"></div>
+                    <div><label>📆 Месяц</label><input id="monthInp" type="number" value="4" min="1" max="12"></div>
+                    <div><label>🗓️ Год</label><input id="yearInp" type="number" value="2026"></div>
+                </div>
+                <div><label>🎮 Игровой день (0 ... ∞)</label><input id="gameDayInp" type="number" value="0" min="0"></div>
+                ${needReason ? `<div><label>📝 Причина / основание:</label><textarea id="reasonInp" rows="2" placeholder="Укажите причину..."></textarea>${presetsHtml}</div>` : ''}
+                <div style="display:flex; gap:12px; justify-content:flex-end; margin-top:18px;">
+                    <button class="btn close-modal">Отмена</button>
+                    <button class="btn btn-primary" id="confirmActionBtn">Подтвердить</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modalDiv);
+        const reasonTextarea = modalDiv.querySelector("#reasonInp");
+        if (presets.length) {
+            modalDiv.querySelectorAll(".reason-preset").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    if (reasonTextarea) reasonTextarea.value = btn.dataset.preset;
+                });
+            });
+        }
+        const close = () => modalDiv.remove();
+        modalDiv.querySelector(".close-modal").addEventListener("click", close);
+        modalDiv.querySelector("#confirmActionBtn").addEventListener("click", () => {
+            const day = parseInt(modalDiv.querySelector("#dayInp").value);
+            const month = parseInt(modalDiv.querySelector("#monthInp").value);
+            const year = parseInt(modalDiv.querySelector("#yearInp").value);
+            const gameDay = parseInt(modalDiv.querySelector("#gameDayInp").value);
+            const reason = needReason ? reasonTextarea.value : "";
+            if (isNaN(day) || isNaN(month) || isNaN(year) || isNaN(gameDay)) return;
+            callback({ day, month, year, gameDay }, reason);
+            close();
+        });
+    }
+
+    // --- ДЕЙСТВИЯ ---
+    function hireCitizen(citizen) {
+        if (citizen.currentOrgId) { alert("Уже трудоустроен"); return; }
+        const modalDiv = document.createElement("div");
+        modalDiv.className = "modal-mask";
+        modalDiv.innerHTML = `
+            <div class="modal-card">
+                <h3>Приём на работу</h3>
+                <label>Организация:</label><select id="hireOrgSelect">${ORGANIZATIONS.map(o=>`<option value="${o.id}">${o.name} (${o.fullName})</option>`).join("")}</select>
+                <label>Должность:</label><select id="hirePosSelect"></select>
+                <div class="form-row"><div><label>День</label><input id="dayH" value="10"></div><div><label>Месяц</label><input id="monthH" value="4"></div><div><label>Год</label><input id="yearH" value="2026"></div></div>
+                <div><label>🎮 Игровой день</label><input id="gameH" type="number" value="0"></div>
+                <div style="margin-top:12px"><button class="btn close-modal">Отмена</button><button class="btn btn-primary" id="doHireBtn">Принять</button></div>
+            </div>
+        `;
+        document.body.appendChild(modalDiv);
+        const orgSel = modalDiv.querySelector("#hireOrgSelect");
+        const posSel = modalDiv.querySelector("#hirePosSelect");
+        const updatePos = () => { const org = orgMap[orgSel.value]; posSel.innerHTML = org.positions.map(p=>`<option>${p}</option>`).join(""); };
+        orgSel.addEventListener("change", updatePos);
+        updatePos();
+        modalDiv.querySelector("#doHireBtn").addEventListener("click",()=>{
+            const orgId = orgSel.value, position = posSel.value;
+            const day = parseInt(modalDiv.querySelector("#dayH").value);
+            const month = parseInt(modalDiv.querySelector("#monthH").value);
+            const year = parseInt(modalDiv.querySelector("#yearH").value);
+            const gameDay = parseInt(modalDiv.querySelector("#gameH").value);
+            const orgFull = orgMap[orgId].fullName;
+            addEntryInternal(citizen, day, month, year, gameDay, `Принят на работу в "${orgFull}" на должность ${position}`);
+            citizen.currentOrgId = orgId;
+            citizen.currentPosition = position;
+            citizen.reprimandsActive = 0; // при новом найме выговоры сброшены
+            saveData();
+            renderCitizenList();
+            if(selectedCitizenId === citizen.id) { renderWorkbook(citizen); updateActionButtons(citizen); }
+            modalDiv.remove();
+        });
+        modalDiv.querySelector(".close-modal")?.addEventListener("click",()=>modalDiv.remove());
+    }
+
+    function fireCitizen(citizen) {
+        if (!citizen.currentOrgId) { alert("Не трудоустроен"); return; }
+        const presets = ["Грубое нарушение устава (Г.Н.У)", "Нарушение устава (Н.У)", "По собственному желанию (П.С.Ж)"];
+        promptWithPresets("Увольнение", presets, true, (date, reason) => {
+            if (!reason.trim()) { alert("Укажите причину увольнения!"); return; }
+            const orgFull = orgMap[citizen.currentOrgId]?.fullName;
+            const record = `Уволен из "${orgFull}" с должности ${citizen.currentPosition} по причине: ${reason}`;
+            addEntryInternal(citizen, date.day, date.month, date.year, date.gameDay, record);
+            citizen.currentOrgId = null;
+            citizen.currentPosition = null;
+            resetReprimandsOnFire(citizen);
+            saveData();
+            renderCitizenList();
+            if(selectedCitizenId === citizen.id) { renderWorkbook(citizen); updateActionButtons(citizen); }
+        });
+    }
+
+    function promoteDemote(citizen, type) {
+        if (!citizen.currentOrgId) { alert("Нет работы"); return; }
+        const org = orgMap[citizen.currentOrgId];
+        const positions = org.positions;
+        const idx = positions.indexOf(citizen.currentPosition);
+        if (idx === -1) { alert("Должность не в иерархии"); return; }
+        let newIdx = type === 'promote' ? idx+1 : idx-1;
+        if (type === 'promote' && newIdx >= positions.length) { alert("Высшая должность"); return; }
+        if (type === 'demote' && newIdx < 0) { alert("Низшая должность"); return; }
+        const newPos = positions[newIdx];
+        const actionName = type === 'promote' ? "Повышение" : "Понижение";
+        const presets = type === 'promote' ? ["За добросовестный труд", "Выслуга лет", "Успешное выполнение KPI"] : ["Нарушение дисциплины", "Некомпетентность", "Штатное сокращение"];
+        promptWithPresets(actionName, presets, true, (date, reason) => {
+            const actionText = type === 'promote' ? `Повышен до ${newPos}` : `Понижен до ${newPos}`;
+            const record = `${actionText} в организации "${org.fullName}". Основание: ${reason}`;
+            addEntryInternal(citizen, date.day, date.month, date.year, date.gameDay, record);
+            citizen.currentPosition = newPos;
+            saveData();
+            if(selectedCitizenId === citizen.id) { renderWorkbook(citizen); updateActionButtons(citizen); }
+        });
+    }
+
+    function transferCitizen(citizen) {
+        if (!citizen.currentOrgId) { alert("Нет работы"); return; }
+        const modalDiv = document.createElement("div");
+        modalDiv.className = "modal-mask";
+        modalDiv.innerHTML = `
+            <div class="modal-card">
+                <h3>Перевод в другую организацию</h3>
+                <label>Новая организация:</label><select id="transOrg"></select>
+                <label>Новая должность:</label><select id="transPos"></select>
+                <div class="form-row"><div><label>День</label><input id="tDay" value="10"></div><div><label>Месяц</label><input id="tMonth" value="4"></div><div><label>Год</label><input id="tYear" value="2026"></div></div>
+                <div><label>🎮 Игровой день</label><input id="tGame" type="number" value="0"></div>
+                <label>Причина перевода:</label><textarea id="transReason" rows="2"></textarea>
+                <div class="reason-buttons"><button class="reason-preset" data-preset="По личному желанию">По личному желанию</button><button class="reason-preset" data-preset="В порядке ротации">В порядке ротации</button><button class="reason-preset" data-preset="Повышение квалификации">Повышение квалификации</button></div>
+                <div style="margin-top:16px"><button class="btn close-modal">Отмена</button><button class="btn btn-primary" id="doTrans">Перевести</button></div>
+            </div>
+        `;
+        document.body.appendChild(modalDiv);
+        const orgSel = modalDiv.querySelector("#transOrg");
+        orgSel.innerHTML = ORGANIZATIONS.map(o=>`<option value="${o.id}">${o.name}</option>`).join("");
+        const posSel = modalDiv.querySelector("#transPos");
+        const upd = () => { const oid = orgSel.value; posSel.innerHTML = orgMap[oid].positions.map(p=>`<option>${p}</option>`).join(""); };
+        orgSel.addEventListener("change", upd);
+        upd();
+        modalDiv.querySelectorAll(".reason-preset").forEach(btn => {
+            btn.addEventListener("click", () => { modalDiv.querySelector("#transReason").value = btn.dataset.preset; });
+        });
+        modalDiv.querySelector("#doTrans").addEventListener("click",()=>{
+            const newOrgId = orgSel.value, newPos = posSel.value;
+            const day = parseInt(modalDiv.querySelector("#tDay").value), month = parseInt(modalDiv.querySelector("#tMonth").value), year = parseInt(modalDiv.querySelector("#tYear").value);
+            const gameDay = parseInt(modalDiv.querySelector("#tGame").value);
+            const reason = modalDiv.querySelector("#transReason").value;
+            if (!reason.trim()) { alert("Укажите причину перевода!"); return; }
+            const oldOrgFull = orgMap[citizen.currentOrgId]?.fullName;
+            const newOrgFull = orgMap[newOrgId]?.fullName;
+            const record = `Переведён из "${oldOrgFull}" (${citizen.currentPosition}) в "${newOrgFull}" на должность ${newPos}. Причина: ${reason}`;
+            addEntryInternal(citizen, day, month, year, gameDay, record);
+            citizen.currentOrgId = newOrgId;
+            citizen.currentPosition = newPos;
+            saveData();
+            if(selectedCitizenId === citizen.id) { renderWorkbook(citizen); updateActionButtons(citizen); }
+            modalDiv.remove();
+        });
+        modalDiv.querySelector(".close-modal")?.addEventListener("click",()=>modalDiv.remove());
+    }
+
+    function reprimandAction(citizen, isRemove) {
+        if (!citizen.currentOrgId) { alert("Выговор можно выдать/снять только когда сотрудник работает!"); return; }
+        if (isRemove && (citizen.reprimandsActive || 0) === 0) { alert("Нет активных выговоров для снятия."); return; }
+        const presets = isRemove ? ["Исправил поведение", "Положительная характеристика", "По ходатайству"] : ["Опоздание", "Невыполнение приказа", "Грубость", "Нарушение техники безопасности"];
+        promptWithPresets(isRemove ? "Снятие выговора" : "Объявление выговора", presets, true, (date, reason) => {
+            if (!reason.trim() && !isRemove) { alert("Укажите причину выговора!"); return; }
+            const record = isRemove ? `Снят выговор. Причина: ${reason}` : `Объявлен выговор. Причина: ${reason}`;
+            addEntryInternal(citizen, date.day, date.month, date.year, date.gameDay, record);
+            if (isRemove) removeReprimand(citizen);
+            else addReprimand(citizen, 1);
+            saveData();
+            if (!isRemove) {
+                autoFireIfThree(citizen, date, date.gameDay, reason);
+            }
+            if(selectedCitizenId === citizen.id) { renderWorkbook(citizen); updateActionButtons(citizen); }
+            renderCitizenList();
+        });
+    }
+
+    function editCitizenData(citizen) {
+        const modalDiv = document.createElement("div");
+        modalDiv.className = "modal-mask";
+        modalDiv.innerHTML = `
+            <div class="modal-card">
+                <h3>Редактирование гражданина</h3>
+                <label>Фамилия:</label><input id="ln" value="${citizen.lastName||''}">
+                <label>Имя:</label><input id="fn" value="${citizen.firstName}">
+                <label>Отчество:</label><input id="pat" value="${citizen.patronymic}">
+                <label>Паспорт:</label><input id="pass" value="${citizen.passport}">
+                <div class="form-row"><div>День рожд.</div><input id="bd" value="${citizen.birthDay}"><div>Месяц</div><input id="bm" value="${citizen.birthMonth}"><div>Год</div><input id="by" value="${citizen.birthYear}"></div>
+                <label>Образование:</label><input id="edu" value="${citizen.education||''}">
+                <label>Профессия/специальность:</label><input id="prof" value="${citizen.profession||''}">
+                <button class="btn btn-primary" id="saveEditCitizen">Сохранить</button><button class="btn close-modal">Отмена</button>
+            </div>
+        `;
+        document.body.appendChild(modalDiv);
+        modalDiv.querySelector("#saveEditCitizen").addEventListener("click",()=>{
+            citizen.lastName = modalDiv.querySelector("#ln").value;
+            citizen.firstName = modalDiv.querySelector("#fn").value;
+            citizen.patronymic = modalDiv.querySelector("#pat").value;
+            citizen.passport = modalDiv.querySelector("#pass").value;
+            citizen.birthDay = parseInt(modalDiv.querySelector("#bd").value);
+            citizen.birthMonth = parseInt(modalDiv.querySelector("#bm").value);
+            citizen.birthYear = parseInt(modalDiv.querySelector("#by").value);
+            citizen.education = modalDiv.querySelector("#edu").value;
+            citizen.profession = modalDiv.querySelector("#prof").value;
+            saveData();
+            renderCitizenList();
+            if(selectedCitizenId === citizen.id) renderWorkbook(citizen);
+            modalDiv.remove();
+        });
+        modalDiv.querySelector(".close-modal")?.addEventListener("click",()=>modalDiv.remove());
+    }
+
+    // --- ОТРИСОВКА ---
+    function renderCitizenList() {
+        const container = document.getElementById("citizensListContainer");
+        if (!container) return;
+        if (citizens.length === 0) { container.innerHTML = "<div style='padding:16px;text-align:center'>Нет граждан. Нажмите + Добавить</div>"; return; }
+        container.innerHTML = citizens.map(c => {
+            const repCnt = c.reprimandsActive || 0;
+            return `<div class="citizen-card ${selectedCitizenId === c.id ? 'selected' : ''}" data-id="${c.id}">
+                <div class="citizen-info"><h3>${c.lastName || ''} ${c.firstName} ${c.patronymic}</h3>
+                <p>Паспорт: ${c.passport} | ${c.birthDay}.${c.birthMonth}.${c.birthYear}</p>
+                <p>📌 ${c.currentOrgId ? `${orgMap[c.currentOrgId]?.name} / ${c.currentPosition}` : '❌ Не трудоустроен'} ${repCnt > 0 ? `<span class="reprimand-badge">⚠️ Выговоров: ${repCnt}</span>` : ''}</p>
+                </div><button class="delete-citizen" data-id="${c.id}" title="Удалить">🗑️</button></div>`;
+        }).join("");
+        document.querySelectorAll(".citizen-card").forEach(card => {
+            card.addEventListener("click", (e) => { if(e.target.classList.contains("delete-citizen")) return; selectedCitizenId = card.dataset.id; renderCitizenList(); const c = citizens.find(c=>c.id===selectedCitizenId); if(c){ renderWorkbook(c); updateActionButtons(c); } });
+            const del = card.querySelector(".delete-citizen");
+            del?.addEventListener("click", (e) => { e.stopPropagation(); if(confirm("Удалить гражданина?")){ citizens = citizens.filter(c=>c.id!==del.dataset.id); if(selectedCitizenId===del.dataset.id) selectedCitizenId=null; saveData(); renderCitizenList(); if(!selectedCitizenId){ document.getElementById("workbookContent").innerHTML="<div>Выберите сотрудника</div>"; document.getElementById("actionButtonsArea").innerHTML=""; } } });
+        });
+    }
+
+    function renderWorkbook(citizen) {
+        const container = document.getElementById("workbookContent");
+        if(!citizen) return;
+        const orgCurr = citizen.currentOrgId ? orgMap[citizen.currentOrgId] : null;
+        let entriesHtml = citizen.entries.map(ent => `<tr><td style="text-align:center">${ent.entryNumber}</td><td>${String(ent.dateDay).padStart(2,'0')}.${String(ent.dateMonth).padStart(2,'0')}.${ent.dateYear}<br><span class="game-day">🎮 игр.день ${ent.gameDay}</span></td><td>${ent.record}</td></tr>`).join("");
+        if(citizen.entries.length===0) entriesHtml = "<tr><td colspan='3'>Нет записей</td></tr>";
+        container.innerHTML = `<div class="workbook-header" style="text-align:center; border-bottom:2px solid #0b5e7e; margin-bottom:16px;"><h3>ТРУДОВАЯ КНИЖКА ТК-4 № ${citizen.passport?.slice(-6)||"000000"}</h3></div>
+            <div class="owner-details"><div><strong>Имя:</strong> ${citizen.firstName} ${citizen.patronymic}</div><div><strong>Фамилия:</strong> ${citizen.lastName || "—"}</div><div><strong>Паспорт:</strong> ${citizen.passport}</div><div><strong>Дата рождения:</strong> ${String(citizen.birthDay).padStart(2,'0')}.${String(citizen.birthMonth).padStart(2,'0')}.${citizen.birthYear}</div><div><strong>Образование:</strong> ${citizen.education || "—"}</div><div><strong>Профессия:</strong> ${citizen.profession || "—"}</div><div><strong>Отв. за ведение:</strong> П.Н №24 54 155452</div></div>
+            <div class="current-job">🔹 Текущее место: ${orgCurr ? `${orgCurr.fullName} — должность ${citizen.currentPosition}` : "Безработный(ая)"}</div>
+            <table class="entries-table"><thead><tr><th>№</th><th>Дата / Игр.день</th><th>Сведения</th></tr></thead><tbody>${entriesHtml}</tbody></table>`;
+    }
+
+    function updateActionButtons(citizen) {
+        const area = document.getElementById("actionButtonsArea");
+        if(!citizen) { area.innerHTML=""; return; }
+        const hasJob = !!citizen.currentOrgId;
+        const canRemoveRep = hasJob && (citizen.reprimandsActive > 0);
+        area.innerHTML = `<button class="btn btn-success" id="actHire">📝 Принять</button>
+            <button class="btn btn-danger" id="actFire" ${!hasJob ? "disabled" : ""}>❌ Уволить</button>
+            <button class="btn btn-primary" id="actPromote" ${!hasJob ? "disabled" : ""}>⬆️ Повысить</button>
+            <button class="btn btn-warning" id="actDemote" ${!hasJob ? "disabled" : ""}>⬇️ Понизить</button>
+            <button class="btn" id="actTransfer" ${!hasJob ? "disabled" : ""}>🔄 Перевести</button>
+            <button class="btn" id="actReprimand" ${!hasJob ? "disabled" : ""}>⚠️ Выговор</button>
+            <button class="btn" id="actRemoveRep" ${!canRemoveRep ? "disabled" : ""}>✅ Снять выговор</button>
+            <button class="btn" id="actEdit">✏️ Ред. данные</button>`;
+        document.getElementById("actHire")?.addEventListener("click",()=>hireCitizen(citizen));
+        document.getElementById("actFire")?.addEventListener("click",()=>fireCitizen(citizen));
+        document.getElementById("actPromote")?.addEventListener("click",()=>promoteDemote(citizen,'promote'));
+        document.getElementById("actDemote")?.addEventListener("click",()=>promoteDemote(citizen,'demote'));
+        document.getElementById("actTransfer")?.addEventListener("click",()=>transferCitizen(citizen));
+        document.getElementById("actReprimand")?.addEventListener("click",()=>reprimandAction(citizen,false));
+        document.getElementById("actRemoveRep")?.addEventListener("click",()=>reprimandAction(citizen,true));
+        document.getElementById("actEdit")?.addEventListener("click",()=>editCitizenData(citizen));
+    }
+
+    // --- СОХРАНЕНИЕ / ЗАГРУЗКА ---
+    function saveData() { localStorage.setItem("electronicWorkbook_v3", JSON.stringify(citizens)); }
+    function loadData() {
+        const raw = localStorage.getItem("electronicWorkbook_v3");
+        if(raw) {
+            citizens = JSON.parse(raw);
+            citizens.forEach(c => { if(c.reprimandsActive === undefined) c.reprimandsActive = 0; if(!c.entries) c.entries = []; });
+        } else {
+            const demo = {
+                id: crypto.randomUUID?.() || "demo1", lastName: "", firstName: "Глеб", patronymic: "Андреевич", passport: "42 45 235083",
+                birthDay: 2, birthMonth: 12, birthYear: 2011, education: "", profession: "",
+                currentOrgId: "pochta", currentPosition: "Почтальон", reprimandsActive: 0,
+                entries: [
+                    { entryNumber:1, dateDay:28, dateMonth:3, dateYear:2025, gameDay:1, record:"1д. Принят на работу «Шахта» шахтер" },
+                    { entryNumber:2, dateDay:28, dateMonth:3, dateYear:2025, gameDay:1, record:"Уволен по собственному желанию" },
+                    { entryNumber:3, dateDay:28, dateMonth:3, dateYear:2025, gameDay:1, record:"Курьерская служба, должность Курьер" },
+                    { entryNumber:4, dateDay:1, dateMonth:4, dateYear:2025, gameDay:8, record:"Уволен в армию" },
+                    { entryNumber:5, dateDay:1, dateMonth:4, dateYear:2025, gameDay:8, record:"Принят в Воинскую часть рядовым" },
+                    { entryNumber:6, dateDay:1, dateMonth:4, dateYear:2025, gameDay:10, record:"Повышен до Ефрейтор" },
+                    { entryNumber:7, dateDay:1, dateMonth:4, dateYear:2025, gameDay:11, record:"Старший сержант" },
+                    { entryNumber:8, dateDay:1, dateMonth:4, dateYear:2025, gameDay:12, record:"Демобилизован" },
+                    { entryNumber:9, dateDay:1, dateMonth:4, dateYear:2025, gameDay:12, record:"Курьер" },
+                    { entryNumber:10, dateDay:5, dateMonth:4, dateYear:2025, gameDay:17, record:"Уволен по собственному" },
+                    { entryNumber:11, dateDay:6, dateMonth:4, dateYear:2025, gameDay:18, record:"Почтовое отделение, Почтальон" }
+                ]
+            };
+            citizens = [demo];
+        }
+        saveData();
+    }
+
+    document.getElementById("addCitizenBtn")?.addEventListener("click",()=>{
+        const newId = crypto.randomUUID?.() || Date.now()+"";
+        citizens.push({ id: newId, lastName: "", firstName: "Новый", patronymic: "Сотрудник", passport: "0000 000000", birthDay:1, birthMonth:1, birthYear:2000, education:"", profession:"", currentOrgId: null, currentPosition: null, reprimandsActive: 0, entries: [] });
+        saveData();
+        renderCitizenList();
+        selectedCitizenId = newId;
+        renderCitizenList();
+        const nc = citizens.find(c=>c.id===newId);
+        if(nc) { renderWorkbook(nc); updateActionButtons(nc); }
+    });
+    document.getElementById("refreshListBtn")?.addEventListener("click",()=>renderCitizenList());
+
+    loadData();
+    if(citizens.length && !selectedCitizenId) selectedCitizenId = citizens[0].id;
+    renderCitizenList();
+    if(selectedCitizenId) {
+        const sel = citizens.find(c=>c.id===selectedCitizenId);
+        if(sel) { renderWorkbook(sel); updateActionButtons(sel); }
+    }
+</script>
+</body>
+</html>
