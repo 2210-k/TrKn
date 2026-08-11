@@ -1,673 +1,487 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=yes">
-    <title>Электронная трудовая книжка | Кадры + игровые дни</title>
-    <style>
-        * {
-            box-sizing: border-box;
-            font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
-        }
-        body {
-            background: #eef2f7;
-            margin: 0;
-            padding: 12px;
-        }
-        .app-container {
-            max-width: 1400px;
-            margin: 0 auto;
-            background: white;
-            border-radius: 32px;
-            box-shadow: 0 12px 30px rgba(0,0,0,0.1);
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-        }
-        .header {
-            background: #0b2b3b;
-            color: white;
-            padding: 1rem 1.5rem;
-        }
-        .header h1 { font-size: 1.5rem; margin: 0 0 4px; }
-        .header small { opacity: 0.8; font-size: 0.75rem; }
-        .main-panel {
-            display: flex;
-            flex-direction: row;
-            flex-wrap: wrap;
-        }
-        .citizens-panel {
-            flex: 1.2;
-            min-width: 260px;
-            background: #f9fbfd;
-            border-right: 1px solid #dce3ec;
-            padding: 1rem;
-            max-height: 70vh;
-            overflow-y: auto;
-        }
-        .workbook-panel {
-            flex: 2.5;
-            min-width: 280px;
-            padding: 1rem;
-            background: #ffffff;
-            overflow-x: auto;
-        }
-        @media (max-width: 780px) {
-            .main-panel { flex-direction: column; }
-            .citizens-panel { border-right: none; border-bottom: 1px solid #dce3ec; max-height: 45vh; }
-            .workbook-panel { padding: 0.8rem; }
-        }
-        .citizen-card {
-            background: white;
-            border-radius: 20px;
-            padding: 12px 14px;
-            margin-bottom: 12px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-            border: 1px solid #e2edf2;
-            cursor: pointer;
-            transition: 0.1s;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .citizen-card.selected {
-            background: #e3f0ff;
-            border-left: 5px solid #0b5e7e;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-        }
-        .citizen-info h3 { margin: 0 0 4px; font-size: 1rem; }
-        .citizen-info p { margin: 0; font-size: 0.75rem; color: #2c3e4e; }
-        .reprimand-badge {
-            background: #ffe5e5;
-            border-radius: 30px;
-            padding: 2px 8px;
-            font-size: 0.7rem;
-            font-weight: bold;
-            color: #b91c1c;
-        }
-        .delete-citizen {
-            background: none;
-            border: none;
-            font-size: 1.2rem;
-            cursor: pointer;
-            color: #8ba0b5;
-        }
-        .delete-citizen:hover { color: #c00; }
-        .action-bar {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-bottom: 20px;
-            padding-bottom: 12px;
-            border-bottom: 2px solid #e2edf2;
-        }
-        .btn {
-            background: #f0f4f9;
-            border: none;
-            padding: 8px 14px;
-            border-radius: 40px;
-            font-size: 0.8rem;
-            font-weight: 500;
-            cursor: pointer;
-            transition: 0.1s;
-            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
-        }
-        .btn-primary { background: #0b5e7e; color: white; }
-        .btn-primary:hover { background: #094a63; }
-        .btn-danger { background: #ffe2e2; color: #b91c1c; }
-        .btn-warning { background: #fff0db; color: #b45f06; }
-        .btn-success { background: #dff0e4; color: #1f6d49; }
-        .workbook {
-            background: white;
-            border: 1px solid #d0dfe9;
-            border-radius: 20px;
-            padding: 16px;
-        }
-        .owner-details {
-            background: #f7fafc;
-            border-radius: 20px;
-            padding: 12px;
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(220px,1fr));
-            gap: 6px;
-            font-size: 0.8rem;
-            margin-bottom: 20px;
-        }
-        .entries-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 0.75rem;
-        }
-        .entries-table th, .entries-table td {
-            border: 1px solid #cbdbe0;
-            padding: 8px 6px;
-            vertical-align: top;
-        }
-        .entries-table th { background: #eef2f7; }
-        .game-day {
-            font-family: monospace;
-            background: #f2f2f2;
-            border-radius: 12px;
-            padding: 2px 6px;
-            font-size: 0.7rem;
-        }
-        .modal-mask {
-            position: fixed;
-            top:0; left:0; width:100%; height:100%;
-            background: rgba(0,0,0,0.6);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 1000;
-            backdrop-filter: blur(2px);
-        }
-        .modal-card {
-            background: white;
-            max-width: 500px;
-            width: 92%;
-            border-radius: 32px;
-            padding: 1.5rem;
-            max-height: 90vh;
-            overflow-y: auto;
-        }
-        .modal-card input, .modal-card select, .modal-card textarea {
-            width: 100%;
-            padding: 10px;
-            margin: 6px 0 14px;
-            border: 1px solid #ccc;
-            border-radius: 20px;
-            font-size: 0.9rem;
-        }
-        .form-row { display: flex; gap: 12px; flex-wrap: wrap; }
-        .form-row > div { flex: 1; }
-        .reason-buttons {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin: 10px 0;
-        }
-        .reason-preset {
-            background: #eef2ff;
-            border: none;
-            border-radius: 30px;
-            padding: 5px 12px;
-            font-size: 0.75rem;
-            cursor: pointer;
-        }
-        .current-job {
-            background: #e0f0fa;
-            padding: 8px 12px;
-            border-radius: 24px;
-            font-size: 0.8rem;
-            margin-bottom: 20px;
-        }
-        button:disabled { opacity: 0.5; cursor: not-allowed; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1726">
+<title>Е-ТК PRO — Электронная трудовая книжка</title>
+<style>
+:root{
+  --bg:#eef3f8;--panel:#fff;--panel2:#f7faff;--text:#142033;--muted:#6c7d91;
+  --line:#dce5ef;--primary:#1261a0;--primary2:#0b4778;--success:#16805a;
+  --warning:#b66a00;--danger:#c43333;--info:#5269b7;--shadow:0 12px 40px rgba(20,42,70,.10);
+  --radius:22px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:linear-gradient(135deg,#edf3f8,#e8eef6);color:var(--text);font-family:Inter,Segoe UI,Roboto,system-ui,sans-serif}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.app{max-width:1600px;margin:16px auto;background:var(--panel);min-height:calc(100vh - 32px);border-radius:30px;overflow:hidden;box-shadow:var(--shadow)}
+.topbar{background:linear-gradient(135deg,#081b2b,#123c59 65%,#155f85);color:#fff;padding:18px 22px;display:flex;gap:18px;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:14px}
+.brand-icon{width:48px;height:48px;border-radius:15px;background:rgba(255,255,255,.13);display:grid;place-items:center;font-size:25px}
+.brand h1{margin:0;font-size:21px;letter-spacing:.2px}
+.brand small{display:block;color:#c7d9e8;margin-top:3px}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.top-actions .btn{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.15)}
+.btn{border:1px solid transparent;border-radius:13px;padding:9px 13px;background:#eef3f8;color:var(--text);font-weight:650;transition:.18s;box-shadow:0 2px 5px rgba(0,0,0,.04)}
+.btn:hover{transform:translateY(-1px);filter:brightness(.98)}
+.btn:active{transform:translateY(0)}
+.btn.primary{background:var(--primary);color:#fff}.btn.primary:hover{background:var(--primary2)}
+.btn.success{background:#dff5eb;color:#126746}.btn.danger{background:#ffe5e5;color:#a92828}.btn.warning{background:#fff0d9;color:#9b5a00}
+.btn.ghost{background:transparent;border-color:var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.layout{display:grid;grid-template-columns:340px minmax(0,1fr);min-height:720px}
+.sidebar{background:var(--panel2);border-right:1px solid var(--line);padding:16px;display:flex;flex-direction:column;min-width:0}
+.sidebar-head{display:flex;gap:8px;margin-bottom:12px}
+.search{position:relative;margin-bottom:10px}.search input{width:100%;padding:11px 12px 11px 38px;border:1px solid var(--line);border-radius:14px;background:#fff;outline:none}.search input:focus{border-color:#75a9d0;box-shadow:0 0 0 3px rgba(18,97,160,.09)}.search span{position:absolute;left:13px;top:10px}
+.filters{display:flex;gap:6px;margin-bottom:10px}.filters select{flex:1;min-width:0;padding:9px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--text)}
+.list{overflow:auto;padding-right:3px}
+.employee{position:relative;background:#fff;border:1px solid var(--line);border-radius:17px;padding:12px;margin-bottom:8px;cursor:pointer;transition:.18s}
+.employee:hover{border-color:#a9c7df;transform:translateX(1px)}
+.employee.selected{border-color:#2a79b3;background:#eaf5ff;box-shadow:0 5px 16px rgba(18,97,160,.10)}
+.employee-row{display:flex;gap:10px;align-items:center}.avatar{width:40px;height:40px;border-radius:13px;background:linear-gradient(135deg,#dcecf8,#b9d7ed);display:grid;place-items:center;font-weight:800;color:#1c577e;flex:none}
+.employee h3{font-size:14px;margin:0 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.employee p{font-size:11px;color:var(--muted);margin:0;line-height:1.45}
+.badge{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 7px;font-size:10px;font-weight:750;background:#edf2f7;color:#506276}
+.badge.warn{background:#fff0d9;color:#9a5a00}.badge.ok{background:#e0f5eb;color:#116946}.badge.red{background:#ffe3e3;color:#a92828}
+.content{min-width:0;padding:18px;background:#fff}
+.hero{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;margin-bottom:16px}
+.hero h2{margin:0;font-size:23px}.hero p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.actions{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end}
+.tabs{display:flex;gap:5px;border-bottom:1px solid var(--line);margin-bottom:16px;overflow:auto}.tab{border:0;background:transparent;padding:10px 14px;color:var(--muted);font-weight:700;white-space:nowrap;border-bottom:3px solid transparent}.tab.active{color:var(--primary);border-color:var(--primary)}
+.dashboard{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}.stat{border:1px solid var(--line);background:linear-gradient(180deg,#fff,#f8fbfe);border-radius:17px;padding:13px}.stat .label{font-size:11px;color:var(--muted)}.stat .value{font-size:23px;font-weight:850;margin-top:5px}.stat .hint{font-size:10px;color:var(--muted);margin-top:2px}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px}.card h3{margin:0 0 12px;font-size:15px}
+.owner{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}.field{background:#f7faff;border:1px solid #e5edf5;border-radius:13px;padding:9px 11px}.field label{display:block;color:var(--muted);font-size:10px;margin-bottom:3px}.field strong{font-size:12px}
+.current{display:flex;align-items:center;gap:10px;padding:12px;border-radius:15px;background:#eaf5ff;border:1px solid #cfe5f5;margin-top:12px}
+.current .dot{width:10px;height:10px;border-radius:50%;background:#19a36f;box-shadow:0 0 0 5px rgba(25,163,111,.12)}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:15px}.worktable{width:100%;border-collapse:collapse;min-width:680px}.worktable th,.worktable td{padding:10px 9px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left;font-size:12px}.worktable th{background:#f1f6fa;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:#607286}.worktable tr:last-child td{border-bottom:0}.worktable tr:hover td{background:#fbfdff}.game{font-family:ui-monospace,Consolas,monospace;background:#edf1f5;border-radius:7px;padding:3px 5px;font-size:10px;white-space:nowrap}
+.timeline{position:relative;margin-left:8px}.event{display:grid;grid-template-columns:24px 1fr;gap:10px;position:relative;padding-bottom:14px}.event:before{content:"";position:absolute;left:7px;top:18px;bottom:0;width:2px;background:#e1e9f1}.event:last-child:before{display:none}.event-dot{width:16px;height:16px;border-radius:50%;background:#2b78b3;border:4px solid #dcecf8;z-index:1}.event-body{border:1px solid var(--line);border-radius:13px;padding:10px}.event-meta{font-size:10px;color:var(--muted);margin-bottom:3px}
+.empty{padding:55px 20px;text-align:center;color:var(--muted)}.empty .big{font-size:42px;margin-bottom:8px}
+.modal-mask{position:fixed;inset:0;background:rgba(5,18,30,.58);backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px;z-index:1000}.modal{background:#fff;width:min(680px,100%);max-height:92vh;overflow:auto;border-radius:24px;box-shadow:0 25px 80px rgba(0,0,0,.25);padding:20px}.modal h3{margin:0 0 15px}.form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.form-group label{display:block;font-size:11px;font-weight:750;color:#5c6e80;margin-bottom:5px}.form-group input,.form-group select,.form-group textarea{width:100%;border:1px solid #ccd9e5;border-radius:12px;padding:10px;background:#fff;outline:none}.form-group textarea{resize:vertical}.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:#5d9dcc;box-shadow:0 0 0 3px rgba(18,97,160,.08)}.modal-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}.presets{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}.preset{border:0;background:#eef4ff;color:#4663a7;padding:6px 9px;border-radius:999px;font-size:10px}
+.toast{position:fixed;right:18px;bottom:18px;z-index:2000;background:#102438;color:#fff;padding:11px 14px;border-radius:13px;box-shadow:0 12px 35px rgba(0,0,0,.22);font-size:12px;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none}.toast.show{opacity:1;transform:none}
+.kpi{display:flex;gap:6px;align-items:center}.bar{height:7px;background:#e7edf3;border-radius:999px;overflow:hidden;flex:1}.bar span{display:block;height:100%;background:#2d81ba;border-radius:999px}
+.footer-note{font-size:10px;color:var(--muted);margin-top:10px}
+.hidden{display:none!important}
+@media(max-width:1000px){.layout{grid-template-columns:290px 1fr}.dashboard{grid-template-columns:repeat(2,1fr)}}
+
+.hint-box{background:#fff7e6;border:1px solid #f2d39a;color:#8a5a00;border-radius:12px;padding:10px;font-size:11px;margin-top:10px}.entry-actions{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}.entry-actions .btn{padding:6px 8px;font-size:11px}.btn.icon{padding:7px 9px}.danger-outline{background:#fff;border-color:#f0b8b8;color:var(--danger)}.danger-outline:hover{background:#fff0f0}.record-text{min-width:220px}.record-edited{font-size:10px;color:var(--muted);margin-left:5px}
+@media(max-width:760px){.app{margin:0;border-radius:0;min-height:100vh}.topbar{padding:14px}.brand h1{font-size:17px}.top-actions{display:none}.layout{display:block}.sidebar{border-right:0;border-bottom:1px solid var(--line);max-height:42vh}.content{padding:12px}.hero{display:block}.actions{justify-content:flex-start;margin-top:12px}.form-grid{grid-template-columns:1fr}.dashboard{grid-template-columns:repeat(2,1fr)}}
+@media print{
+ body{background:#fff;padding:0}.app{margin:0;box-shadow:none;border-radius:0}.topbar,.sidebar,.actions,.tabs,.no-print{display:none!important}.layout{display:block}.content{padding:0}.card{border:0}.table-wrap{border:1px solid #999}.worktable th,.worktable td{font-size:10px;padding:5px}.owner{grid-template-columns:repeat(3,1fr)}
+}
+</style>
 </head>
 <body>
-<div class="app-container">
-    <div class="header">
-        <h1>📘 ЭЛЕКТРОННАЯ ТРУДОВАЯ КНИЖКА</h1>
-        <small>Форма ТК-4 • Игровые дни (0 … ∞) • Автоувольнение за 3 выговора • Выговоры только при трудоустройстве</small>
-    </div>
-    <div class="main-panel">
-        <div class="citizens-panel">
-            <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;">
-                <button class="btn btn-primary" id="addCitizenBtn">➕ Добавить гражданина</button>
-                <button class="btn" id="refreshListBtn">🔄 Обновить</button>
-            </div>
-            <div id="citizensListContainer"></div>
-        </div>
-        <div class="workbook-panel">
-            <div id="selectedCitizenHeader" style="font-weight: bold; margin-bottom: 10px;">👤 Не выбран</div>
-            <div id="actionButtonsArea" class="action-bar"></div>
-            <div id="workbookContent" class="workbook"><div style="text-align:center; color:#6c8aa5;">Выберите сотрудника</div></div>
-        </div>
-    </div>
+<div class="app">
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-icon">📘</div>
+    <div><h1>Е-ТК PRO</h1><small>Электронная трудовая книжка • кадровая система • игровые дни</small></div>
+  </div>
+  <div class="top-actions">
+    <button class="btn" id="exportBtn">⬇️ Экспорт</button>
+    <button class="btn" id="importBtn">⬆️ Импорт</button>
+    <button class="btn" id="printBtn">🖨️ Печать</button>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="sidebar">
+  <div class="sidebar-head">
+    <button class="btn primary" id="addBtn" style="flex:1">➕ Гражданин</button>
+    <button class="btn ghost" id="statsBtn" title="Статистика">📊</button>
+  </div>
+  <div class="search"><span>🔎</span><input id="search" placeholder="Поиск по ФИО, паспорту..."></div>
+  <div class="filters">
+    <select id="statusFilter"><option value="all">Все</option><option value="working">Работают</option><option value="free">Безработные</option><option value="warn">Есть выговоры</option></select>
+    <select id="orgFilter"><option value="all">Все организации</option></select>
+  </div>
+  <div id="employeeList" class="list"></div>
+  <div class="footer-note">Данные хранятся локально в браузере. Используйте экспорт для резервной копии.</div>
+</aside>
+
+<main class="content">
+  <div id="main"></div>
+</main>
 </div>
+</div>
+<div id="toast" class="toast"></div>
+<input type="file" id="fileInput" accept=".json,application/json" class="hidden">
 
 <script>
-    // -------------------- ОРГАНИЗАЦИИ С ПРАВИЛЬНЫМИ ДОЛЖНОСТЯМИ --------------------
-    const ORGANIZATIONS = [
-        { id: "shakhta", name: "Шахта", fullName: "Горнодобывающая организация РФ", head: "Начальник", positions: ["Шахтер"] },
-        { id: "kurier", name: "Курьер", fullName: "Курьерская служба", head: "Начальник", positions: ["Курьер"] },
-        { id: "pochta", name: "Почта", fullName: "Почтовое отделение", head: "Заведующий", positions: ["Почтальон"] },
-        { id: "taksi", name: "Такси", fullName: "Таксопарк", head: "Начальник", positions: ["Водитель такси"] },
-        { id: "avtobus", name: "Автобус", fullName: "Компания ООО «Автобус»", head: "Начальник", positions: ["Водитель автобуса"] },
-        { id: "musorovoz", name: "Мусоровоз", fullName: "Компания ООО «Био»", head: "Заведующий", positions: ["Водитель мусоровоза"] },
-        { id: "razvozchik", name: "Развозчик", fullName: "Компания ООО «Развозка товаров»", head: "Начальник", positions: ["Водитель-развозчик"] },
-        { id: "dalnoboy", name: "Дальнобойщик", fullName: "Компания ООО «Дальние перевозки»", head: "Начальник", positions: ["Дальнобойщик"] },
-        { id: "ess", name: "ЕСС", fullName: "Единая служба спасения", head: "Начальник департамента", positions: ["Водитель","Пожарный","Спасатель","Инспектор","Фельдшер","Врач","Нарколог","Хирург"] },
-        { id: "mvd", name: "МВД", fullName: "Министерство внутренних дел", head: "Генерал", positions: ["Рядовой","Мл. сержант","Сержант","Старшина","Прапорщик","Мл. лейтенант","Лейтенант","Капитан","Майор","Подполковник"] },
-        { id: "voinskaya", name: "Воинская часть", fullName: "Воинская часть №205", head: "Генерал", positions: ["Рядовой","Ефрейтор","Мл. сержант","Сержант","Старший сержант","Старшина","Прапорщик","Младший лейтенант","Лейтенант"] }
-    ];
-    const orgMap = Object.fromEntries(ORGANIZATIONS.map(o => [o.id, o]));
+'use strict';
 
-    let citizens = [];
-    let selectedCitizenId = null;
+/* =========================
+   ДАННЫЕ / КОНФИГУРАЦИЯ
+========================= */
+const STORAGE_KEY='ETK_PRO_v1';
+const ORGANIZATIONS=[
+ {id:'shakhta',name:'Шахта',fullName:'Горнодобывающая организация РФ',head:'Начальник',positions:['Шахтёр']},
+ {id:'kurier',name:'Курьер',fullName:'Курьерская служба',head:'Начальник',positions:['Курьер']},
+ {id:'pochta',name:'Почта',fullName:'Почтовое отделение',head:'Заведующий',positions:['Почтальон']},
+ {id:'taksi',name:'Такси',fullName:'Таксопарк',head:'Начальник',positions:['Водитель такси']},
+ {id:'avtobus',name:'Автобус',fullName:'Компания ООО «Автобус»',head:'Начальник',positions:['Водитель автобуса']},
+ {id:'musorovoz',name:'Мусоровоз',fullName:'Компания ООО «Био»',head:'Заведующий',positions:['Водитель мусоровоза']},
+ {id:'razvozchik',name:'Развозчик',fullName:'ООО «Развозка товаров»',head:'Начальник',positions:['Водитель-развозчик']},
+ {id:'dalnoboy',name:'Дальнобойщик',fullName:'ООО «Дальние перевозки»',head:'Начальник',positions:['Дальнобойщик']},
+ {id:'ess',name:'ЕСС',fullName:'Единая служба спасения',head:'Начальник департамента',positions:['Водитель','Пожарный','Спасатель','Инспектор','Фельдшер','Врач','Нарколог','Хирург']},
+ {id:'mvd',name:'МВД',fullName:'Министерство внутренних дел',head:'Генерал',positions:['Рядовой','Мл. сержант','Сержант','Старшина','Прапорщик','Мл. лейтенант','Лейтенант','Капитан','Майор','Подполковник']},
+ {id:'voinskaya',name:'Воинская часть',fullName:'Воинская часть №205',head:'Генерал',positions:['Рядовой','Ефрейтор','Мл. сержант','Сержант','Старший сержант','Старшина','Прапорщик','Младший лейтенант','Лейтенант']}
+];
+const ORG=Object.fromEntries(ORGANIZATIONS.map(x=>[x.id,x]));
+let citizens=[],selectedId=null,activeTab='overview';
 
-    // --- Подсчёт активных выговоров (по записям) ---
-    function countActiveReprimands(citizen) {
-        let cnt = 0;
-        for (let e of citizen.entries) {
-            if (e.record.includes("Объявлен выговор")) cnt++;
-            else if (e.record.includes("Снят выговор")) cnt = Math.max(0, cnt-1);
-        }
-        return cnt;
-    }
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
+const uid=()=>crypto.randomUUID?.()||('id_'+Date.now()+'_'+Math.random().toString(36).slice(2));
+const fullName=c=>[c.lastName,c.firstName,c.patronymic].filter(Boolean).join(' ')||'Без имени';
+const initials=c=>([c.firstName,c.lastName].filter(Boolean).map(x=>x[0]).join('').slice(0,2)||'??').toUpperCase();
+const today=()=>{const d=new Date();return{day:d.getDate(),month:d.getMonth()+1,year:d.getFullYear()}};
+const fmtDate=e=>`${String(e.day).padStart(2,'0')}.${String(e.month).padStart(2,'0')}.${e.year}`;
+function notify(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(notify.t);notify.t=setTimeout(()=>t.classList.remove('show'),2400)}
+function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(citizens));}
+function current(){return citizens.find(c=>c.id===selectedId)||null}
+function normalize(c){
+ c.entries=Array.isArray(c.entries)?c.entries:[];
+ c.reprimandsActive=Math.max(0,Math.min(3,Number(c.reprimandsActive)||0));
+ c.currentOrgId=c.currentOrgId||null;c.currentPosition=c.currentPosition||null;
+ c.lastName=c.lastName||'';c.firstName=c.firstName||'Новый';c.patronymic=c.patronymic||'Сотрудник';
+ return c;
+}
+function load(){
+ try{const raw=localStorage.getItem(STORAGE_KEY);citizens=raw?JSON.parse(raw).map(normalize):[]}catch(e){citizens=[]}
+ if(!citizens.length){
+  const d={id:uid(),lastName:'',firstName:'Глеб',patronymic:'Андреевич',passport:'42 45 235083',birthDay:2,birthMonth:12,birthYear:2011,education:'',profession:'',currentOrgId:'pochta',currentPosition:'Почтальон',reprimandsActive:0,entries:[
+   entry(1,28,3,2025,1,'Принят на работу в «Шахта» на должность Шахтёр'),
+   entry(2,28,3,2025,1,'Уволен по собственному желанию'),
+   entry(3,28,3,2025,1,'Принят на работу в «Курьерская служба» на должность Курьер'),
+   entry(4,1,4,2025,8,'Уволен в связи с призывом в армию'),
+   entry(5,1,4,2025,8,'Принят на работу в «Воинская часть №205» на должность Рядовой'),
+   entry(6,1,4,2025,10,'Повышен до Ефрейтор'),
+   entry(7,1,4,2025,11,'Повышен до Мл. сержант'),
+   entry(8,1,4,2025,12,'Демобилизован'),
+   entry(9,1,4,2025,12,'Принят на работу в «Курьерская служба» на должность Курьер'),
+   entry(10,5,4,2025,17,'Уволен по собственному желанию'),
+   entry(11,6,4,2025,18,'Принят на работу в «Почтовое отделение» на должность Почтальон')
+  ]};
+  citizens=[d];save();
+ }
+}
+function entry(n,day,month,year,gameDay,record){return{entryNumber:n,day,month,year,gameDay,record}}
+function nextEntry(c){return c.entries.length+1}
+function addEntry(c,record,date,gameDay){c.entries.push(entry(nextEntry(c),date.day,date.month,date.year,gameDay,record));save()}
 
-    // Сброс выговоров (при увольнении)
-    function resetReprimands(citizen) {
-        // Добавляем служебную запись о сбросе, но не храним отдельно — просто чистим историю? нет, надо сохранить логику.
-        // Лучше: при увольнении мы добавим запись, а все предыдущие выговоры останутся, но active count обнуляется за счёт того, что мы больше не считаем?
-        // По условию "при увольнении выговоры сбрасываются" — значит, нужно аннулировать их в учёте. Самый чистый способ: добавить запись "Выговоры аннулированы в связи с увольнением"
-        // и больше не учитывать старые. Но чтобы не усложнять, мы просто при увольнении добавим запись о сбросе, и функция countActiveReprimands будет игнорировать всё до этой записи?
-        // Проще: добавить специальную запись "Все выговоры сброшены", а при подсчёте активных считать только после последнего сброса? Это сложно.
-        // Реализуем честно: при увольнении (и автоувольнении) мы удаляем все записи о выговорах? Нельзя — это фальсификация.
-        // По заданию: "при увольнении выговоры сбрасываются" — значит, для новой работы они не учитываются. Для простоты добавим поле `reprimandResetCounter`?
-        // Но у нас уже есть записи. Сделаем так: при увольнении добавляем запись "Выговоры сброшены при увольнении", а функция подсчёта будет считать только выговоры после последнего сброса (или после увольнения).
-        // Лучше: при увольнении мы просто запоминаем, что выговоры обнулены, но исторически они остаются. Для нового трудоустройства они не должны влиять.
-        // Добавим в объект гражданина поле `lastResetDay` (игровой день) и будем считать только выговоры после него.
-        // Но проще: при увольнении просто очистим массив entries от всех записей о выговорах? Нет, это уничтожит историю.
-        // Компромисс: оставляем как есть, но при следующем найме активные выговоры не переносятся — потому что они были до увольнения. Функция считает все выговоры и снятия за всё время, что неверно.
-        // Переделаем: добавим в каждую запись поле `active`? Слишком сложно.
-        // Реализуем через дополнительное поле `reprimandCount` в объекте гражданина, которое будем менять при выговорах/снятиях/увольнении. Это надёжнее.
-    }
+/* =========================
+   СПИСОК / ФИЛЬТРЫ
+========================= */
+function renderOrgFilter(){
+ const s=$('#orgFilter');const old=s.value;
+ s.innerHTML='<option value="all">Все организации</option>'+ORGANIZATIONS.map(o=>`<option value="${o.id}">${esc(o.name)}</option>`).join('');
+ if([...s.options].some(x=>x.value===old))s.value=old;
+}
+function filtered(){
+ const q=$('#search').value.trim().toLowerCase(),st=$('#statusFilter').value,org=$('#orgFilter').value;
+ return citizens.filter(c=>{
+  const text=(fullName(c)+' '+(c.passport||'')+' '+(c.profession||'')).toLowerCase();
+  const okQ=!q||text.includes(q);
+  const okSt=st==='all'||(st==='working'&&c.currentOrgId)||(st==='free'&&!c.currentOrgId)||(st==='warn'&&c.reprimandsActive>0);
+  const okOrg=org==='all'||c.currentOrgId===org;
+  return okQ&&okSt&&okOrg;
+ });
+}
+function renderList(){
+ const box=$('#employeeList'),arr=filtered();
+ if(!arr.length){box.innerHTML='<div class="empty"><div class="big">👥</div>Ничего не найдено</div>';return}
+ box.innerHTML=arr.map(c=>{
+  const o=c.currentOrgId?ORG[c.currentOrgId]:null;
+  return `<div class="employee ${c.id===selectedId?'selected':''}" data-id="${esc(c.id)}">
+   <div class="employee-row"><div class="avatar">${esc(initials(c))}</div><div style="min-width:0;flex:1">
+   <h3>${esc(fullName(c))}</h3><p>${esc(c.passport||'Паспорт не указан')}</p>
+   <p>${o?'📌 '+esc(o.name)+' • '+esc(c.currentPosition):'⚪ Не трудоустроен'}</p></div>
+   ${c.reprimandsActive?`<span class="badge warn">⚠ ${c.reprimandsActive}/3</span>`:''}</div>
+  </div>`;
+ }).join('');
+ box.querySelectorAll('.employee').forEach(x=>x.onclick=()=>{selectedId=x.dataset.id;activeTab='overview';render()});
+}
 
-    // НОВАЯ СХЕМА: храним активные выговоры числом в объекте citizen.reprimandsActive (0..3)
-    // При выдаче выговора: увеличиваем, при снятии уменьшаем, при увольнении обнуляем.
-    // Это просто и точно соответствует ТЗ.
-    function initReprimandsField(citizen) {
-        if (citizen.reprimandsActive === undefined) {
-            // миграция: посчитаем из записей приблизительно, но проще обнулить
-            citizen.reprimandsActive = 0;
-        }
-    }
+/* =========================
+   РЕНДЕР
+========================= */
+function render(){
+ renderList();renderMain();
+}
+function renderMain(){
+ const c=current(),main=$('#main');
+ if(!c){main.innerHTML=`<div class="empty" style="margin-top:80px"><div class="big">📘</div><h2>Выберите гражданина</h2><p>Или создайте новую карточку сотрудника.</p><button class="btn primary" id="emptyAdd">➕ Добавить гражданина</button></div>`;$('#emptyAdd').onclick=addCitizen;return}
+ const o=c.currentOrgId?ORG[c.currentOrgId]:null;
+ const entries=c.entries||[];
+ const last=entries[entries.length-1];
+ main.innerHTML=`
+ <div class="hero">
+  <div><h2>👤 ${esc(fullName(c))}</h2><p>${o?esc(o.fullName)+' • '+esc(c.currentPosition):'Без текущего места работы'}</p></div>
+  <div class="actions">
+   <button class="btn ghost" id="editBtn">✏️ Данные</button>
+   <button class="btn ghost" id="printOne">🖨️ Печать</button>
+   <button class="btn danger" id="deleteBookBtn">🗑️ Удалить книжку</button>
+  </div>
+ </div>
+ <div class="tabs">
+  <button class="tab ${activeTab==='overview'?'active':''}" data-tab="overview">📘 Трудовая</button>
+  <button class="tab ${activeTab==='timeline'?'active':''}" data-tab="timeline">🕒 История</button>
+  <button class="tab ${activeTab==='career'?'active':''}" data-tab="career">📈 Карьера</button>
+  <button class="tab ${activeTab==='stats'?'active':''}" data-tab="stats">📊 Статистика</button>
+ </div>
+ ${activeTab==='overview'?overview(c,o,last):activeTab==='timeline'?timeline(c):activeTab==='career'?career(c):stats(c)}
+ `;
+ $('#editBtn').onclick=()=>editCitizen(c);$('#printOne').onclick=()=>window.print();$('#deleteBookBtn').onclick=()=>deleteSelected();
+ main.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{activeTab=b.dataset.tab;renderMain()});
+ bindActions(c);
+ bindEntryActions(c);
+}
+function overview(c,o,last){
+ return `<div class="dashboard">
+  <div class="stat"><div class="label">Статус</div><div class="value" style="font-size:18px">${o?'🟢 Работает':'⚪ Свободен'}</div><div class="hint">${o?esc(o.name):'Нет организации'}</div></div>
+  <div class="stat"><div class="label">Активные выговоры</div><div class="value">${c.reprimandsActive}/3</div><div class="hint">${c.reprimandsActive>=3?'Автоувольнение':'До автоувольнения: '+(3-c.reprimandsActive)}</div></div>
+  <div class="stat"><div class="label">Записей</div><div class="value">${c.entries.length}</div><div class="hint">В трудовой книжке</div></div>
+  <div class="stat"><div class="label">Последний игровой день</div><div class="value">${last?last.gameDay:'—'}</div><div class="hint">${last?'Последняя запись':'Нет записей'}</div></div>
+ </div>
+ <div class="card">
+  <h3>👤 Личные данные</h3>
+  <div class="owner">
+   ${field('ФИО',fullName(c))}${field('Паспорт',c.passport||'—')}${field('Дата рождения',datePlain(c.birthDay,c.birthMonth,c.birthYear))}
+   ${field('Образование',c.education||'—')}${field('Профессия',c.profession||'—')}${field('ID записи',c.id)}
+  </div>
+  <div class="current"><span class="dot"></span><div><b>${o?'Текущее место работы':'Текущий статус'}</b><div style="font-size:12px;color:var(--muted)">${o?esc(o.fullName)+' • '+esc(c.currentPosition):'Гражданин временно не трудоустроен'}</div></div></div>
+ </div>
+ <div class="card">
+  <div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><h3>⚡ Кадровые действия</h3><span class="badge">${o?'Сотрудник':'Не трудоустроен'}</span></div>
+  <div class="actions" style="justify-content:flex-start">
+   <button class="btn success" id="hireBtn">📝 Принять</button>
+   <button class="btn danger" id="fireBtn" ${!o?'disabled':''}>❌ Уволить</button>
+   <button class="btn primary" id="promoteBtn" ${!o?'disabled':''}>⬆️ Повысить</button>
+   <button class="btn warning" id="demoteBtn" ${!o?'disabled':''}>⬇️ Понизить</button>
+   <button class="btn" id="transferBtn" ${!o?'disabled':''}>🔄 Перевести</button>
+   <button class="btn" id="repBtn" ${!o?'disabled':''}>⚠️ Выговор</button>
+   <button class="btn" id="unrepBtn" ${!o||!c.reprimandsActive?'disabled':''}>✅ Снять</button>
+  </div>
+ </div>
+ <div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h3>📋 Записи трудовой книжки</h3><span class="badge">${c.entries.length} записей</span></div>
+  ${entriesTable(c)}
+ </div>`;
+}
+function field(a,b){return`<div class="field"><label>${esc(a)}</label><strong>${esc(b)}</strong></div>`}
+function datePlain(d,m,y){return d&&m&&y?`${String(d).padStart(2,'0')}.${String(m).padStart(2,'0')}.${y}`:'—'}
+function entriesTable(c){
+ if(!c.entries.length)return'<div class="empty">Нет записей</div>';
+ return`<div class="table-wrap"><table class="worktable"><thead><tr><th>№</th><th>Дата</th><th>Игровой день</th><th>Сведения</th><th style="width:130px">Действия</th></tr></thead><tbody>${c.entries.map(e=>`<tr><td>${e.entryNumber}</td><td>${datePlain(e.day,e.month,e.year)}</td><td><span class="game">🎮 ${esc(e.gameDay)}</span></td><td class="record-text">${esc(e.record)}${e.editedAt?'<span class="record-edited">✏️ изменено</span>':''}</td><td><div class="entry-actions"><button class="btn icon" data-edit-entry="${esc(e.entryNumber)}" title="Редактировать запись">✏️</button><button class="btn icon danger-outline" data-delete-entry="${esc(e.entryNumber)}" title="Удалить запись">🗑️</button></div></td></tr>`).join('')}</tbody></table></div>`;
+}
+function bindEntryActions(c){
+ const main=$('#main');
+ main.querySelectorAll('[data-edit-entry]').forEach(b=>b.onclick=()=>editEntry(c,Number(b.dataset.editEntry)));
+ main.querySelectorAll('[data-delete-entry]').forEach(b=>b.onclick=()=>deleteEntry(c,Number(b.dataset.deleteEntry)));
+}
+function editEntry(c,num){
+ const e=c.entries.find(x=>x.entryNumber===num);if(!e)return;
+ const body=`${baseForm()}<div class="form-group"><label>Сведения</label><textarea id="record" rows="5" placeholder="Текст записи"></textarea></div><div class="hint-box">⚠️ Редактирование меняет только саму запись в истории. Текущее место работы и активные выговоры автоматически не пересчитываются.</div>`;
+ const w=modal('✏️ Редактирование записи №'+num,body,m=>{
+  const d=dateFromModal(m),game=+m.querySelector('#fGame').value,record=m.querySelector('#record').value.trim();
+  if(!validDate(d))return notify('Проверьте дату')&&false;
+  if(!record)return notify('Введите сведения записи')&&false;
+  e.day=d.day;e.month=d.month;e.year=d.year;e.gameDay=game;e.record=record;e.editedAt=new Date().toISOString();
+  save();notify('Запись изменена');render();
+ });
+ w.querySelector('#fDay').value=e.day||today().day;w.querySelector('#fMonth').value=e.month||today().month;w.querySelector('#fYear').value=e.year||today().year;w.querySelector('#fGame').value=Number(e.gameDay)||0;w.querySelector('#record').value=e.record||'';
+}
+function deleteEntry(c,num){
+ const index=c.entries.findIndex(x=>x.entryNumber===num);if(index<0)return;
+ const e=c.entries[index];
+ if(!confirm(`Удалить запись №${num}?\n\n«${e.record}»\n\nЗапись будет удалена из трудовой книжки.`))return;
+ c.entries.splice(index,1);c.entries.forEach((x,i)=>x.entryNumber=i+1);save();notify('Запись удалена');render();
+}
 
-    function addReprimand(citizen, inc = 1) {
-        if (!citizen.currentOrgId) return false;
-        citizen.reprimandsActive = Math.min(3, (citizen.reprimandsActive || 0) + inc);
-        return true;
-    }
-    function removeReprimand(citizen) {
-        if (!citizen.currentOrgId) return false;
-        if ((citizen.reprimandsActive || 0) > 0) {
-            citizen.reprimandsActive--;
-            return true;
-        }
-        return false;
-    }
-    function resetReprimandsOnFire(citizen) {
-        citizen.reprimandsActive = 0;
-    }
+function timeline(c){
+ const ev=[...c.entries].reverse();
+ return `<div class="card"><h3>🕒 Хронология трудовой деятельности</h3><div class="timeline">${ev.length?ev.map(e=>`<div class="event"><div class="event-dot"></div><div class="event-body"><div class="event-meta">Запись №${e.entryNumber} • ${datePlain(e.day,e.month,e.year)} • игровой день ${e.gameDay}</div><b>${esc(e.record)}</b></div></div>`).join(''):'<div class="empty">История пуста</div>'}</div></div>`;
+}
+function career(c){
+ const promotions=c.entries.filter(e=>/Повышен/i.test(e.record)).length;
+ const demotions=c.entries.filter(e=>/Понижен/i.test(e.record)).length;
+ const hires=c.entries.filter(e=>/Принят на работу/i.test(e.record)).length;
+ const fires=c.entries.filter(e=>/Уволен/i.test(e.record)).length;
+ const max=Math.max(1,promotions+demotions);
+ return `<div class="dashboard">
+  <div class="stat"><div class="label">Наймов</div><div class="value">${hires}</div><div class="hint">За всю историю</div></div>
+  <div class="stat"><div class="label">Увольнений</div><div class="value">${fires}</div><div class="hint">За всю историю</div></div>
+  <div class="stat"><div class="label">Повышений</div><div class="value">${promotions}</div><div class="hint">Карьерный рост</div></div>
+  <div class="stat"><div class="label">Понижений</div><div class="value">${demotions}</div><div class="hint">Изменение должности</div></div>
+ </div>
+ <div class="card"><h3>📈 Карьерная динамика</h3>
+  ${kpi('Повышения',promotions,max)}${kpi('Понижения',demotions,max)}${kpi('Наймы',hires,Math.max(1,hires,fires))}
+ </div>
+ <div class="card"><h3>🏢 Организации в истории</h3><div class="owner">${[...new Set(c.entries.map(e=>(e.record.match(/«([^»]+)»/)||[])[1]).filter(Boolean))].map(x=>field('Организация',x)).join('')||'<div class="empty">Нет данных</div>'}</div></div>`;
+}
+function kpi(label,val,max){return`<div class="kpi" style="margin:12px 0"><span style="width:100px;font-size:11px">${label}</span><div class="bar"><span style="width:${Math.round(val/max*100)}%"></span></div><b style="font-size:11px">${val}</b></div>`}
+function stats(c){
+ const by={};c.entries.forEach(e=>{const key=(e.record.match(/«([^»]+)»/)||[])[1]||'Другое';by[key]=(by[key]||0)+1});
+ return `<div class="card"><h3>📊 Аналитика сотрудника</h3><div class="owner">${field('Всего записей',c.entries.length)}${field('Выговоров сейчас',c.reprimandsActive)}${field('Организаций в записях',Object.keys(by).length)}${field('Текущая должность',c.currentPosition||'—')}</div></div>
+ <div class="card"><h3>🏢 Активность по организациям</h3>${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>kpi(k,v,Math.max(...Object.values(by)))).join('')||'<div class="empty">Нет данных</div>'}</div>`;
+}
 
-    // Автоувольнение при 3 выговорах
-    function autoFireIfThree(citizen, dateObj, gameDay, reasonText) {
-        if ((citizen.reprimandsActive || 0) >= 3 && citizen.currentOrgId) {
-            const orgFull = orgMap[citizen.currentOrgId]?.fullName || "организация";
-            const record = `Уволен из "${orgFull}" с должности ${citizen.currentPosition} по причине: 3 выговора (${reasonText || "системное нарушение"})`;
-            addEntryInternal(citizen, dateObj.day, dateObj.month, dateObj.year, gameDay, record);
-            citizen.currentOrgId = null;
-            citizen.currentPosition = null;
-            resetReprimandsOnFire(citizen);
-            saveData();
-            if (selectedCitizenId === citizen.id) {
-                renderWorkbook(citizen);
-                updateActionButtons(citizen);
-            }
-            renderCitizenList();
-            alert(`⚠️ Автоувольнение: у сотрудника 3 выговора!`);
-            return true;
-        }
-        return false;
-    }
+/* =========================
+   ДЕЙСТВИЯ
+========================= */
+function bindActions(c){
+ const set=(id,fn)=>{const x=$(id);if(x)x.onclick=fn};
+ set('#hireBtn',()=>hire(c));set('#fireBtn',()=>fire(c));set('#promoteBtn',()=>changePosition(c,1));set('#demoteBtn',()=>changePosition(c,-1));set('#transferBtn',()=>transfer(c));set('#repBtn',()=>reprimand(c,false));set('#unrepBtn',()=>reprimand(c,true));
+}
+function baseForm(extra=''){
+ const t=today();
+ return `<div class="form-grid">
+  <div class="form-group"><label>День</label><input id="fDay" type="number" min="1" max="31" value="${t.day}"></div>
+  <div class="form-group"><label>Месяц</label><input id="fMonth" type="number" min="1" max="12" value="${t.month}"></div>
+  <div class="form-group"><label>Год</label><input id="fYear" type="number" min="1900" max="2200" value="${t.year}"></div>
+  <div class="form-group"><label>🎮 Игровой день</label><input id="fGame" type="number" min="0" value="0"></div>
+ </div>${extra}`;
+}
+function dateFromModal(m){return{day:+m.querySelector('#fDay').value,month:+m.querySelector('#fMonth').value,year:+m.querySelector('#fYear').value}}
+function validDate(d){if(!Number.isInteger(d.day)||!Number.isInteger(d.month)||!Number.isInteger(d.year)||d.month<1||d.month>12||d.day<1||d.day>31)return false;return true}
+function modal(title,body,onOk){
+ const wrap=document.createElement('div');wrap.className='modal-mask';
+ wrap.innerHTML=`<div class="modal"><h3>${title}</h3>${body}<div class="modal-footer"><button class="btn ghost" data-close>Отмена</button><button class="btn primary" data-ok>Подтвердить</button></div></div>`;
+ document.body.appendChild(wrap);
+ const close=()=>wrap.remove();wrap.querySelector('[data-close]').onclick=close;
+ wrap.addEventListener('click',e=>{if(e.target===wrap)close()});
+ wrap.querySelector('[data-ok]').onclick=()=>{if(onOk(wrap) !== false)close()};
+ return wrap;
+}
+function hire(c){
+ if(c.currentOrgId){notify('Сотрудник уже трудоустроен');return}
+ const body=`<div class="form-group"><label>Организация</label><select id="org">${ORGANIZATIONS.map(o=>`<option value="${o.id}">${esc(o.name)} — ${esc(o.fullName)}</option>`).join('')}</select></div>
+ <div class="form-group"><label>Должность</label><select id="pos"></select></div>${baseForm()}`;
+ modal('📝 Приём на работу',body,m=>{
+  const oid=m.querySelector('#org').value,pos=m.querySelector('#pos').value,d=dateFromModal(m),game=+m.querySelector('#fGame').value;
+  if(!validDate(d))return notify('Проверьте дату')&&false;
+  const o=ORG[oid];addEntry(c,`Принят на работу в «${o.name}» на должность ${pos}`,d,game);c.currentOrgId=oid;c.currentPosition=pos;c.reprimandsActive=0;save();notify('Сотрудник принят на работу');render();
+ });
+ const orgSel=wrapSel('org');const posSel=wrapSel('pos');const upd=()=>posSel.innerHTML=ORG[orgSel.value].positions.map(p=>`<option>${esc(p)}</option>`).join('');orgSel.onchange=upd;upd();
+}
+function wrapSel(id){return document.querySelector('.modal-mask:last-child #'+id)}
+function fire(c){
+ if(!c.currentOrgId)return;
+ const body=`${baseForm()}<div class="form-group"><label>Причина увольнения</label><textarea id="reason" rows="3" placeholder="Укажите причину..."></textarea>
+ <div class="presets"><button type="button" class="preset" data-r="По собственному желанию">По собственному желанию</button><button type="button" class="preset" data-r="Нарушение устава">Нарушение устава</button><button type="button" class="preset" data-r="Систематическое нарушение дисциплины">Систематическое нарушение дисциплины</button></div></div>`;
+ const w=modal('❌ Увольнение',body,m=>{
+  const reason=m.querySelector('#reason').value.trim(),d=dateFromModal(m);if(!reason)return notify('Укажите причину')&&false;if(!validDate(d))return notify('Проверьте дату')&&false;
+  const o=ORG[c.currentOrgId];addEntry(c,`Уволен из «${o.name}» с должности ${c.currentPosition}. Причина: ${reason}`,d,+m.querySelector('#fGame').value);c.currentOrgId=null;c.currentPosition=null;c.reprimandsActive=0;save();notify('Сотрудник уволен, выговоры сброшены');render();
+ });w.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>w.querySelector('#reason').value=b.dataset.r);
+}
+function changePosition(c,dir){
+ if(!c.currentOrgId)return;
+ const o=ORG[c.currentOrgId],i=o.positions.indexOf(c.currentPosition),ni=i+dir;
+ if(ni<0||ni>=o.positions.length){notify(dir>0?'Это максимальная должность':'Это минимальная должность');return}
+ const body=`<p style="color:var(--muted);font-size:12px">Текущая: <b>${esc(c.currentPosition)}</b> → новая: <b>${esc(o.positions[ni])}</b></p>${baseForm()}<div class="form-group"><label>Основание</label><textarea id="reason" rows="2" placeholder="Причина кадрового изменения"></textarea></div>`;
+ modal(dir>0?'⬆️ Повышение':'⬇️ Понижение',body,m=>{
+  const d=dateFromModal(m),reason=m.querySelector('#reason').value.trim()||'Кадровое решение';if(!validDate(d))return notify('Проверьте дату')&&false;
+  const old=c.currentPosition,n=o.positions[ni];addEntry(c,`${dir>0?'Повышен':'Понижен'} с должности ${old} до ${n}. Основание: ${reason}`,d,+m.querySelector('#fGame').value);c.currentPosition=n;save();notify('Должность изменена');render();
+ });
+}
+function transfer(c){
+ if(!c.currentOrgId)return;
+ const body=`<div class="form-group"><label>Новая организация</label><select id="org">${ORGANIZATIONS.map(o=>`<option value="${o.id}" ${o.id===c.currentOrgId?'':' '}>${esc(o.name)} — ${esc(o.fullName)}</option>`).join('')}</select></div>
+ <div class="form-group"><label>Новая должность</label><select id="pos"></select></div>${baseForm()}<div class="form-group"><label>Причина</label><textarea id="reason" rows="2" placeholder="Причина перевода"></textarea></div>`;
+ const w=modal('🔄 Перевод',body,m=>{
+  const oid=m.querySelector('#org').value,pos=m.querySelector('#pos').value,reason=m.querySelector('#reason').value.trim()||'По личному желанию',d=dateFromModal(m);if(!validDate(d))return notify('Проверьте дату')&&false;
+  const old=ORG[c.currentOrgId],nw=ORG[oid];addEntry(c,`Переведён из «${old.name}» (${c.currentPosition}) в «${nw.name}» на должность ${pos}. Причина: ${reason}`,d,+m.querySelector('#fGame').value);c.currentOrgId=oid;c.currentPosition=pos;c.reprimandsActive=0;save();notify('Перевод оформлен');render();
+ });
+ const os=w.querySelector('#org'),ps=w.querySelector('#pos');const upd=()=>ps.innerHTML=ORG[os.value].positions.map(p=>`<option>${esc(p)}</option>`).join('');os.onchange=upd;upd();
+}
+function reprimand(c,remove){
+ if(!c.currentOrgId)return;
+ if(remove&&!c.reprimandsActive)return notify('Активных выговоров нет');
+ const presets=remove?['Исправил нарушение','Положительная характеристика','По ходатайству']:['Опоздание','Невыполнение приказа','Грубость','Нарушение техники безопасности'];
+ const body=`${baseForm()}<div class="form-group"><label>${remove?'Основание снятия':'Причина выговора'}</label><textarea id="reason" rows="2"></textarea><div class="presets">${presets.map(x=>`<button type="button" class="preset" data-r="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>`;
+ const w=modal(remove?'✅ Снятие выговора':'⚠️ Объявление выговора',body,m=>{
+  const reason=m.querySelector('#reason').value.trim();if(!reason)return notify('Укажите основание')&&false;const d=dateFromModal(m),game=+m.querySelector('#fGame').value;if(!validDate(d))return notify('Проверьте дату')&&false;
+  if(remove){addEntry(c,`Снят выговор. Основание: ${reason}`,d,game);c.reprimandsActive=Math.max(0,c.reprimandsActive-1);notify('Выговор снят')}
+  else{c.reprimandsActive++;addEntry(c,`Объявлен выговор (${c.reprimandsActive}/3). Причина: ${reason}`,d,game);if(c.reprimandsActive>=3){const o=ORG[c.currentOrgId];addEntry(c,`АВТООТСТРАНЕНИЕ: уволен из «${o.name}» с должности ${c.currentPosition} — достигнуто 3 выговора`,d,game);c.currentOrgId=null;c.currentPosition=null;c.reprimandsActive=0;notify('⚠️ 3 выговора — автоматическое увольнение')}}
+  save();render();
+ });w.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>w.querySelector('#reason').value=b.dataset.r);
+}
+function editCitizen(c){
+ const body=`<div class="form-grid">
+ <div class="form-group"><label>Фамилия</label><input id="ln" value="${esc(c.lastName)}"></div>
+ <div class="form-group"><label>Имя</label><input id="fn" value="${esc(c.firstName)}"></div>
+ <div class="form-group"><label>Отчество</label><input id="pat" value="${esc(c.patronymic)}"></div>
+ <div class="form-group"><label>Паспорт</label><input id="pass" value="${esc(c.passport)}"></div>
+ <div class="form-group"><label>День рождения</label><input id="bd" type="number" value="${c.birthDay||1}"></div>
+ <div class="form-group"><label>Месяц рождения</label><input id="bm" type="number" value="${c.birthMonth||1}"></div>
+ <div class="form-group"><label>Год рождения</label><input id="by" type="number" value="${c.birthYear||2000}"></div>
+ <div class="form-group"><label>Образование</label><input id="edu" value="${esc(c.education)}"></div>
+ <div class="form-group" style="grid-column:1/-1"><label>Профессия / специальность</label><input id="prof" value="${esc(c.profession)}"></div>
+ </div>`;
+ modal('✏️ Данные гражданина',body,m=>{
+  c.lastName=m.querySelector('#ln').value.trim();c.firstName=m.querySelector('#fn').value.trim()||'Без имени';c.patronymic=m.querySelector('#pat').value.trim();c.passport=m.querySelector('#pass').value.trim();c.birthDay=+m.querySelector('#bd').value;c.birthMonth=+m.querySelector('#bm').value;c.birthYear=+m.querySelector('#by').value;c.education=m.querySelector('#edu').value.trim();c.profession=m.querySelector('#prof').value.trim();save();notify('Данные сохранены');render();
+ });
+}
+function addCitizen(){
+ const c=normalize({id:uid(),lastName:'',firstName:'Новый',patronymic:'Сотрудник',passport:'',birthDay:1,birthMonth:1,birthYear:2000,education:'',profession:'',currentOrgId:null,currentPosition:null,reprimandsActive:0,entries:[]});
+ citizens.unshift(c);selectedId=c.id;save();activeTab='overview';render();editCitizen(c);
+}
 
-    // Универсальная запись в трудовую
-    function addEntryInternal(citizen, day, month, year, gameDay, recordText) {
-        const entryNum = citizen.entries.length + 1;
-        citizen.entries.push({
-            entryNumber: entryNum,
-            dateDay: day,
-            dateMonth: month,
-            dateYear: year,
-            gameDay: gameDay,
-            record: recordText
-        });
-        saveData();
-        if (selectedCitizenId === citizen.id) renderWorkbook(citizen);
-        renderCitizenList();
-    }
+/* =========================
+   СИСТЕМНАЯ СТАТИСТИКА
+========================= */
+function systemStats(){
+ const working=citizens.filter(c=>c.currentOrgId).length,reps=citizens.reduce((n,c)=>n+c.reprimandsActive,0),entries=citizens.reduce((n,c)=>n+c.entries.length,0);
+ const orgCounts={};citizens.forEach(c=>{if(c.currentOrgId)orgCounts[c.currentOrgId]=(orgCounts[c.currentOrgId]||0)+1});
+ const top=Object.entries(orgCounts).sort((a,b)=>b[1]-a[1]);
+ const body=`<div class="dashboard">
+ <div class="stat"><div class="label">Граждан</div><div class="value">${citizens.length}</div></div>
+ <div class="stat"><div class="label">Работают</div><div class="value">${working}</div></div>
+ <div class="stat"><div class="label">Выговоров</div><div class="value">${reps}</div></div>
+ <div class="stat"><div class="label">Записей</div><div class="value">${entries}</div></div></div>
+ <div class="card"><h3>🏢 Работники по организациям</h3>${top.map(([id,n])=>kpi(ORG[id]?.name||id,n,working||1)).join('')||'<div class="empty">Нет сотрудников</div>'}</div>`;
+ modal('📊 Общая статистика',body,()=>{});
+}
+function deleteSelected(){
+ const c=current();if(!c)return;
+ if(confirm(`Удалить карточку «${fullName(c)}»? Это действие нельзя отменить.`)){citizens=citizens.filter(x=>x.id!==c.id);selectedId=citizens[0]?.id||null;save();render();notify('Карточка удалена')}
+}
 
-    // Модалка с предустановками причин (универсальная)
-    function promptWithPresets(title, presets, needReason = true, callback) {
-        const modalDiv = document.createElement("div");
-        modalDiv.className = "modal-mask";
-        let presetsHtml = '';
-        if (presets.length) {
-            presetsHtml = `<div class="reason-buttons">${presets.map(p => `<button type="button" class="reason-preset" data-preset="${p}">${p}</button>`).join('')}</div>`;
-        }
-        modalDiv.innerHTML = `
-            <div class="modal-card">
-                <h3>${title}</h3>
-                <div class="form-row">
-                    <div><label>📅 День (1-31)</label><input id="dayInp" type="number" value="10" min="1" max="31"></div>
-                    <div><label>📆 Месяц</label><input id="monthInp" type="number" value="4" min="1" max="12"></div>
-                    <div><label>🗓️ Год</label><input id="yearInp" type="number" value="2026"></div>
-                </div>
-                <div><label>🎮 Игровой день (0 ... ∞)</label><input id="gameDayInp" type="number" value="0" min="0"></div>
-                ${needReason ? `<div><label>📝 Причина / основание:</label><textarea id="reasonInp" rows="2" placeholder="Укажите причину..."></textarea>${presetsHtml}</div>` : ''}
-                <div style="display:flex; gap:12px; justify-content:flex-end; margin-top:18px;">
-                    <button class="btn close-modal">Отмена</button>
-                    <button class="btn btn-primary" id="confirmActionBtn">Подтвердить</button>
-                </div>
-            </div>
-        `;
-        document.body.appendChild(modalDiv);
-        const reasonTextarea = modalDiv.querySelector("#reasonInp");
-        if (presets.length) {
-            modalDiv.querySelectorAll(".reason-preset").forEach(btn => {
-                btn.addEventListener("click", () => {
-                    if (reasonTextarea) reasonTextarea.value = btn.dataset.preset;
-                });
-            });
-        }
-        const close = () => modalDiv.remove();
-        modalDiv.querySelector(".close-modal").addEventListener("click", close);
-        modalDiv.querySelector("#confirmActionBtn").addEventListener("click", () => {
-            const day = parseInt(modalDiv.querySelector("#dayInp").value);
-            const month = parseInt(modalDiv.querySelector("#monthInp").value);
-            const year = parseInt(modalDiv.querySelector("#yearInp").value);
-            const gameDay = parseInt(modalDiv.querySelector("#gameDayInp").value);
-            const reason = needReason ? reasonTextarea.value : "";
-            if (isNaN(day) || isNaN(month) || isNaN(year) || isNaN(gameDay)) return;
-            callback({ day, month, year, gameDay }, reason);
-            close();
-        });
-    }
+/* =========================
+   ЭКСПОРТ / ИМПОРТ
+========================= */
+function exportData(){
+ const payload={app:'ETK PRO',version:1,exportedAt:new Date().toISOString(),citizens};
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`ETK_PRO_backup_${new Date().toISOString().slice(0,10)}.json`;a.click();URL.revokeObjectURL(a.href);notify('Резервная копия создана');
+}
+function importData(file){
+ const r=new FileReader();r.onload=()=>{
+  try{const p=JSON.parse(r.result),arr=Array.isArray(p)?p:p.citizens;if(!Array.isArray(arr))throw Error();
+   if(!confirm(`Импортировать ${arr.length} граждан? Текущие данные будут заменены.`))return;
+   citizens=arr.map(normalize);selectedId=citizens[0]?.id||null;save();render();notify('Данные импортированы');
+  }catch(e){notify('Ошибка: файл имеет неверный формат')}
+ };r.readAsText(file);
+}
 
-    // --- ДЕЙСТВИЯ ---
-    function hireCitizen(citizen) {
-        if (citizen.currentOrgId) { alert("Уже трудоустроен"); return; }
-        const modalDiv = document.createElement("div");
-        modalDiv.className = "modal-mask";
-        modalDiv.innerHTML = `
-            <div class="modal-card">
-                <h3>Приём на работу</h3>
-                <label>Организация:</label><select id="hireOrgSelect">${ORGANIZATIONS.map(o=>`<option value="${o.id}">${o.name} (${o.fullName})</option>`).join("")}</select>
-                <label>Должность:</label><select id="hirePosSelect"></select>
-                <div class="form-row"><div><label>День</label><input id="dayH" value="10"></div><div><label>Месяц</label><input id="monthH" value="4"></div><div><label>Год</label><input id="yearH" value="2026"></div></div>
-                <div><label>🎮 Игровой день</label><input id="gameH" type="number" value="0"></div>
-                <div style="margin-top:12px"><button class="btn close-modal">Отмена</button><button class="btn btn-primary" id="doHireBtn">Принять</button></div>
-            </div>
-        `;
-        document.body.appendChild(modalDiv);
-        const orgSel = modalDiv.querySelector("#hireOrgSelect");
-        const posSel = modalDiv.querySelector("#hirePosSelect");
-        const updatePos = () => { const org = orgMap[orgSel.value]; posSel.innerHTML = org.positions.map(p=>`<option>${p}</option>`).join(""); };
-        orgSel.addEventListener("change", updatePos);
-        updatePos();
-        modalDiv.querySelector("#doHireBtn").addEventListener("click",()=>{
-            const orgId = orgSel.value, position = posSel.value;
-            const day = parseInt(modalDiv.querySelector("#dayH").value);
-            const month = parseInt(modalDiv.querySelector("#monthH").value);
-            const year = parseInt(modalDiv.querySelector("#yearH").value);
-            const gameDay = parseInt(modalDiv.querySelector("#gameH").value);
-            const orgFull = orgMap[orgId].fullName;
-            addEntryInternal(citizen, day, month, year, gameDay, `Принят на работу в "${orgFull}" на должность ${position}`);
-            citizen.currentOrgId = orgId;
-            citizen.currentPosition = position;
-            citizen.reprimandsActive = 0; // при новом найме выговоры сброшены
-            saveData();
-            renderCitizenList();
-            if(selectedCitizenId === citizen.id) { renderWorkbook(citizen); updateActionButtons(citizen); }
-            modalDiv.remove();
-        });
-        modalDiv.querySelector(".close-modal")?.addEventListener("click",()=>modalDiv.remove());
-    }
+/* =========================
+   СОБЫТИЯ
+========================= */
+$('#addBtn').onclick=addCitizen;
+$('#statsBtn').onclick=systemStats;
+$('#exportBtn').onclick=exportData;
+$('#importBtn').onclick=()=>$('#fileInput').click();
+$('#fileInput').onchange=e=>{if(e.target.files[0])importData(e.target.files[0]);e.target.value=''};
+$('#printBtn').onclick=()=>window.print();
+$('#search').oninput=renderList;
+$('#statusFilter').onchange=renderList;
+$('#orgFilter').onchange=renderList;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelector('.modal-mask')?.remove()});
 
-    function fireCitizen(citizen) {
-        if (!citizen.currentOrgId) { alert("Не трудоустроен"); return; }
-        const presets = ["Грубое нарушение устава (Г.Н.У)", "Нарушение устава (Н.У)", "По собственному желанию (П.С.Ж)"];
-        promptWithPresets("Увольнение", presets, true, (date, reason) => {
-            if (!reason.trim()) { alert("Укажите причину увольнения!"); return; }
-            const orgFull = orgMap[citizen.currentOrgId]?.fullName;
-            const record = `Уволен из "${orgFull}" с должности ${citizen.currentPosition} по причине: ${reason}`;
-            addEntryInternal(citizen, date.day, date.month, date.year, date.gameDay, record);
-            citizen.currentOrgId = null;
-            citizen.currentPosition = null;
-            resetReprimandsOnFire(citizen);
-            saveData();
-            renderCitizenList();
-            if(selectedCitizenId === citizen.id) { renderWorkbook(citizen); updateActionButtons(citizen); }
-        });
-    }
-
-    function promoteDemote(citizen, type) {
-        if (!citizen.currentOrgId) { alert("Нет работы"); return; }
-        const org = orgMap[citizen.currentOrgId];
-        const positions = org.positions;
-        const idx = positions.indexOf(citizen.currentPosition);
-        if (idx === -1) { alert("Должность не в иерархии"); return; }
-        let newIdx = type === 'promote' ? idx+1 : idx-1;
-        if (type === 'promote' && newIdx >= positions.length) { alert("Высшая должность"); return; }
-        if (type === 'demote' && newIdx < 0) { alert("Низшая должность"); return; }
-        const newPos = positions[newIdx];
-        const actionName = type === 'promote' ? "Повышение" : "Понижение";
-        const presets = type === 'promote' ? ["За добросовестный труд", "Выслуга лет", "Успешное выполнение KPI"] : ["Нарушение дисциплины", "Некомпетентность", "Штатное сокращение"];
-        promptWithPresets(actionName, presets, true, (date, reason) => {
-            const actionText = type === 'promote' ? `Повышен до ${newPos}` : `Понижен до ${newPos}`;
-            const record = `${actionText} в организации "${org.fullName}". Основание: ${reason}`;
-            addEntryInternal(citizen, date.day, date.month, date.year, date.gameDay, record);
-            citizen.currentPosition = newPos;
-            saveData();
-            if(selectedCitizenId === citizen.id) { renderWorkbook(citizen); updateActionButtons(citizen); }
-        });
-    }
-
-    function transferCitizen(citizen) {
-        if (!citizen.currentOrgId) { alert("Нет работы"); return; }
-        const modalDiv = document.createElement("div");
-        modalDiv.className = "modal-mask";
-        modalDiv.innerHTML = `
-            <div class="modal-card">
-                <h3>Перевод в другую организацию</h3>
-                <label>Новая организация:</label><select id="transOrg"></select>
-                <label>Новая должность:</label><select id="transPos"></select>
-                <div class="form-row"><div><label>День</label><input id="tDay" value="10"></div><div><label>Месяц</label><input id="tMonth" value="4"></div><div><label>Год</label><input id="tYear" value="2026"></div></div>
-                <div><label>🎮 Игровой день</label><input id="tGame" type="number" value="0"></div>
-                <label>Причина перевода:</label><textarea id="transReason" rows="2"></textarea>
-                <div class="reason-buttons"><button class="reason-preset" data-preset="По личному желанию">По личному желанию</button><button class="reason-preset" data-preset="В порядке ротации">В порядке ротации</button><button class="reason-preset" data-preset="Повышение квалификации">Повышение квалификации</button></div>
-                <div style="margin-top:16px"><button class="btn close-modal">Отмена</button><button class="btn btn-primary" id="doTrans">Перевести</button></div>
-            </div>
-        `;
-        document.body.appendChild(modalDiv);
-        const orgSel = modalDiv.querySelector("#transOrg");
-        orgSel.innerHTML = ORGANIZATIONS.map(o=>`<option value="${o.id}">${o.name}</option>`).join("");
-        const posSel = modalDiv.querySelector("#transPos");
-        const upd = () => { const oid = orgSel.value; posSel.innerHTML = orgMap[oid].positions.map(p=>`<option>${p}</option>`).join(""); };
-        orgSel.addEventListener("change", upd);
-        upd();
-        modalDiv.querySelectorAll(".reason-preset").forEach(btn => {
-            btn.addEventListener("click", () => { modalDiv.querySelector("#transReason").value = btn.dataset.preset; });
-        });
-        modalDiv.querySelector("#doTrans").addEventListener("click",()=>{
-            const newOrgId = orgSel.value, newPos = posSel.value;
-            const day = parseInt(modalDiv.querySelector("#tDay").value), month = parseInt(modalDiv.querySelector("#tMonth").value), year = parseInt(modalDiv.querySelector("#tYear").value);
-            const gameDay = parseInt(modalDiv.querySelector("#tGame").value);
-            const reason = modalDiv.querySelector("#transReason").value;
-            if (!reason.trim()) { alert("Укажите причину перевода!"); return; }
-            const oldOrgFull = orgMap[citizen.currentOrgId]?.fullName;
-            const newOrgFull = orgMap[newOrgId]?.fullName;
-            const record = `Переведён из "${oldOrgFull}" (${citizen.currentPosition}) в "${newOrgFull}" на должность ${newPos}. Причина: ${reason}`;
-            addEntryInternal(citizen, day, month, year, gameDay, record);
-            citizen.currentOrgId = newOrgId;
-            citizen.currentPosition = newPos;
-            saveData();
-            if(selectedCitizenId === citizen.id) { renderWorkbook(citizen); updateActionButtons(citizen); }
-            modalDiv.remove();
-        });
-        modalDiv.querySelector(".close-modal")?.addEventListener("click",()=>modalDiv.remove());
-    }
-
-    function reprimandAction(citizen, isRemove) {
-        if (!citizen.currentOrgId) { alert("Выговор можно выдать/снять только когда сотрудник работает!"); return; }
-        if (isRemove && (citizen.reprimandsActive || 0) === 0) { alert("Нет активных выговоров для снятия."); return; }
-        const presets = isRemove ? ["Исправил поведение", "Положительная характеристика", "По ходатайству"] : ["Опоздание", "Невыполнение приказа", "Грубость", "Нарушение техники безопасности"];
-        promptWithPresets(isRemove ? "Снятие выговора" : "Объявление выговора", presets, true, (date, reason) => {
-            if (!reason.trim() && !isRemove) { alert("Укажите причину выговора!"); return; }
-            const record = isRemove ? `Снят выговор. Причина: ${reason}` : `Объявлен выговор. Причина: ${reason}`;
-            addEntryInternal(citizen, date.day, date.month, date.year, date.gameDay, record);
-            if (isRemove) removeReprimand(citizen);
-            else addReprimand(citizen, 1);
-            saveData();
-            if (!isRemove) {
-                autoFireIfThree(citizen, date, date.gameDay, reason);
-            }
-            if(selectedCitizenId === citizen.id) { renderWorkbook(citizen); updateActionButtons(citizen); }
-            renderCitizenList();
-        });
-    }
-
-    function editCitizenData(citizen) {
-        const modalDiv = document.createElement("div");
-        modalDiv.className = "modal-mask";
-        modalDiv.innerHTML = `
-            <div class="modal-card">
-                <h3>Редактирование гражданина</h3>
-                <label>Фамилия:</label><input id="ln" value="${citizen.lastName||''}">
-                <label>Имя:</label><input id="fn" value="${citizen.firstName}">
-                <label>Отчество:</label><input id="pat" value="${citizen.patronymic}">
-                <label>Паспорт:</label><input id="pass" value="${citizen.passport}">
-                <div class="form-row"><div>День рожд.</div><input id="bd" value="${citizen.birthDay}"><div>Месяц</div><input id="bm" value="${citizen.birthMonth}"><div>Год</div><input id="by" value="${citizen.birthYear}"></div>
-                <label>Образование:</label><input id="edu" value="${citizen.education||''}">
-                <label>Профессия/специальность:</label><input id="prof" value="${citizen.profession||''}">
-                <button class="btn btn-primary" id="saveEditCitizen">Сохранить</button><button class="btn close-modal">Отмена</button>
-            </div>
-        `;
-        document.body.appendChild(modalDiv);
-        modalDiv.querySelector("#saveEditCitizen").addEventListener("click",()=>{
-            citizen.lastName = modalDiv.querySelector("#ln").value;
-            citizen.firstName = modalDiv.querySelector("#fn").value;
-            citizen.patronymic = modalDiv.querySelector("#pat").value;
-            citizen.passport = modalDiv.querySelector("#pass").value;
-            citizen.birthDay = parseInt(modalDiv.querySelector("#bd").value);
-            citizen.birthMonth = parseInt(modalDiv.querySelector("#bm").value);
-            citizen.birthYear = parseInt(modalDiv.querySelector("#by").value);
-            citizen.education = modalDiv.querySelector("#edu").value;
-            citizen.profession = modalDiv.querySelector("#prof").value;
-            saveData();
-            renderCitizenList();
-            if(selectedCitizenId === citizen.id) renderWorkbook(citizen);
-            modalDiv.remove();
-        });
-        modalDiv.querySelector(".close-modal")?.addEventListener("click",()=>modalDiv.remove());
-    }
-
-    // --- ОТРИСОВКА ---
-    function renderCitizenList() {
-        const container = document.getElementById("citizensListContainer");
-        if (!container) return;
-        if (citizens.length === 0) { container.innerHTML = "<div style='padding:16px;text-align:center'>Нет граждан. Нажмите + Добавить</div>"; return; }
-        container.innerHTML = citizens.map(c => {
-            const repCnt = c.reprimandsActive || 0;
-            return `<div class="citizen-card ${selectedCitizenId === c.id ? 'selected' : ''}" data-id="${c.id}">
-                <div class="citizen-info"><h3>${c.lastName || ''} ${c.firstName} ${c.patronymic}</h3>
-                <p>Паспорт: ${c.passport} | ${c.birthDay}.${c.birthMonth}.${c.birthYear}</p>
-                <p>📌 ${c.currentOrgId ? `${orgMap[c.currentOrgId]?.name} / ${c.currentPosition}` : '❌ Не трудоустроен'} ${repCnt > 0 ? `<span class="reprimand-badge">⚠️ Выговоров: ${repCnt}</span>` : ''}</p>
-                </div><button class="delete-citizen" data-id="${c.id}" title="Удалить">🗑️</button></div>`;
-        }).join("");
-        document.querySelectorAll(".citizen-card").forEach(card => {
-            card.addEventListener("click", (e) => { if(e.target.classList.contains("delete-citizen")) return; selectedCitizenId = card.dataset.id; renderCitizenList(); const c = citizens.find(c=>c.id===selectedCitizenId); if(c){ renderWorkbook(c); updateActionButtons(c); } });
-            const del = card.querySelector(".delete-citizen");
-            del?.addEventListener("click", (e) => { e.stopPropagation(); if(confirm("Удалить гражданина?")){ citizens = citizens.filter(c=>c.id!==del.dataset.id); if(selectedCitizenId===del.dataset.id) selectedCitizenId=null; saveData(); renderCitizenList(); if(!selectedCitizenId){ document.getElementById("workbookContent").innerHTML="<div>Выберите сотрудника</div>"; document.getElementById("actionButtonsArea").innerHTML=""; } } });
-        });
-    }
-
-    function renderWorkbook(citizen) {
-        const container = document.getElementById("workbookContent");
-        if(!citizen) return;
-        const orgCurr = citizen.currentOrgId ? orgMap[citizen.currentOrgId] : null;
-        let entriesHtml = citizen.entries.map(ent => `<tr><td style="text-align:center">${ent.entryNumber}</td><td>${String(ent.dateDay).padStart(2,'0')}.${String(ent.dateMonth).padStart(2,'0')}.${ent.dateYear}<br><span class="game-day">🎮 игр.день ${ent.gameDay}</span></td><td>${ent.record}</td></tr>`).join("");
-        if(citizen.entries.length===0) entriesHtml = "<tr><td colspan='3'>Нет записей</td></tr>";
-        container.innerHTML = `<div class="workbook-header" style="text-align:center; border-bottom:2px solid #0b5e7e; margin-bottom:16px;"><h3>ТРУДОВАЯ КНИЖКА ТК-4 № ${citizen.passport?.slice(-6)||"000000"}</h3></div>
-            <div class="owner-details"><div><strong>Имя:</strong> ${citizen.firstName} ${citizen.patronymic}</div><div><strong>Фамилия:</strong> ${citizen.lastName || "—"}</div><div><strong>Паспорт:</strong> ${citizen.passport}</div><div><strong>Дата рождения:</strong> ${String(citizen.birthDay).padStart(2,'0')}.${String(citizen.birthMonth).padStart(2,'0')}.${citizen.birthYear}</div><div><strong>Образование:</strong> ${citizen.education || "—"}</div><div><strong>Профессия:</strong> ${citizen.profession || "—"}</div><div><strong>Отв. за ведение:</strong> П.Н №24 54 155452</div></div>
-            <div class="current-job">🔹 Текущее место: ${orgCurr ? `${orgCurr.fullName} — должность ${citizen.currentPosition}` : "Безработный(ая)"}</div>
-            <table class="entries-table"><thead><tr><th>№</th><th>Дата / Игр.день</th><th>Сведения</th></tr></thead><tbody>${entriesHtml}</tbody></table>`;
-    }
-
-    function updateActionButtons(citizen) {
-        const area = document.getElementById("actionButtonsArea");
-        if(!citizen) { area.innerHTML=""; return; }
-        const hasJob = !!citizen.currentOrgId;
-        const canRemoveRep = hasJob && (citizen.reprimandsActive > 0);
-        area.innerHTML = `<button class="btn btn-success" id="actHire">📝 Принять</button>
-            <button class="btn btn-danger" id="actFire" ${!hasJob ? "disabled" : ""}>❌ Уволить</button>
-            <button class="btn btn-primary" id="actPromote" ${!hasJob ? "disabled" : ""}>⬆️ Повысить</button>
-            <button class="btn btn-warning" id="actDemote" ${!hasJob ? "disabled" : ""}>⬇️ Понизить</button>
-            <button class="btn" id="actTransfer" ${!hasJob ? "disabled" : ""}>🔄 Перевести</button>
-            <button class="btn" id="actReprimand" ${!hasJob ? "disabled" : ""}>⚠️ Выговор</button>
-            <button class="btn" id="actRemoveRep" ${!canRemoveRep ? "disabled" : ""}>✅ Снять выговор</button>
-            <button class="btn" id="actEdit">✏️ Ред. данные</button>`;
-        document.getElementById("actHire")?.addEventListener("click",()=>hireCitizen(citizen));
-        document.getElementById("actFire")?.addEventListener("click",()=>fireCitizen(citizen));
-        document.getElementById("actPromote")?.addEventListener("click",()=>promoteDemote(citizen,'promote'));
-        document.getElementById("actDemote")?.addEventListener("click",()=>promoteDemote(citizen,'demote'));
-        document.getElementById("actTransfer")?.addEventListener("click",()=>transferCitizen(citizen));
-        document.getElementById("actReprimand")?.addEventListener("click",()=>reprimandAction(citizen,false));
-        document.getElementById("actRemoveRep")?.addEventListener("click",()=>reprimandAction(citizen,true));
-        document.getElementById("actEdit")?.addEventListener("click",()=>editCitizenData(citizen));
-    }
-
-    // --- СОХРАНЕНИЕ / ЗАГРУЗКА ---
-    function saveData() { localStorage.setItem("electronicWorkbook_v3", JSON.stringify(citizens)); }
-    function loadData() {
-        const raw = localStorage.getItem("electronicWorkbook_v3");
-        if(raw) {
-            citizens = JSON.parse(raw);
-            citizens.forEach(c => { if(c.reprimandsActive === undefined) c.reprimandsActive = 0; if(!c.entries) c.entries = []; });
-        } else {
-            const demo = {
-                id: crypto.randomUUID?.() || "demo1", lastName: "", firstName: "Глеб", patronymic: "Андреевич", passport: "42 45 235083",
-                birthDay: 2, birthMonth: 12, birthYear: 2011, education: "", profession: "",
-                currentOrgId: "pochta", currentPosition: "Почтальон", reprimandsActive: 0,
-                entries: [
-                    { entryNumber:1, dateDay:28, dateMonth:3, dateYear:2025, gameDay:1, record:"1д. Принят на работу «Шахта» шахтер" },
-                    { entryNumber:2, dateDay:28, dateMonth:3, dateYear:2025, gameDay:1, record:"Уволен по собственному желанию" },
-                    { entryNumber:3, dateDay:28, dateMonth:3, dateYear:2025, gameDay:1, record:"Курьерская служба, должность Курьер" },
-                    { entryNumber:4, dateDay:1, dateMonth:4, dateYear:2025, gameDay:8, record:"Уволен в армию" },
-                    { entryNumber:5, dateDay:1, dateMonth:4, dateYear:2025, gameDay:8, record:"Принят в Воинскую часть рядовым" },
-                    { entryNumber:6, dateDay:1, dateMonth:4, dateYear:2025, gameDay:10, record:"Повышен до Ефрейтор" },
-                    { entryNumber:7, dateDay:1, dateMonth:4, dateYear:2025, gameDay:11, record:"Старший сержант" },
-                    { entryNumber:8, dateDay:1, dateMonth:4, dateYear:2025, gameDay:12, record:"Демобилизован" },
-                    { entryNumber:9, dateDay:1, dateMonth:4, dateYear:2025, gameDay:12, record:"Курьер" },
-                    { entryNumber:10, dateDay:5, dateMonth:4, dateYear:2025, gameDay:17, record:"Уволен по собственному" },
-                    { entryNumber:11, dateDay:6, dateMonth:4, dateYear:2025, gameDay:18, record:"Почтовое отделение, Почтальон" }
-                ]
-            };
-            citizens = [demo];
-        }
-        saveData();
-    }
-
-    document.getElementById("addCitizenBtn")?.addEventListener("click",()=>{
-        const newId = crypto.randomUUID?.() || Date.now()+"";
-        citizens.push({ id: newId, lastName: "", firstName: "Новый", patronymic: "Сотрудник", passport: "0000 000000", birthDay:1, birthMonth:1, birthYear:2000, education:"", profession:"", currentOrgId: null, currentPosition: null, reprimandsActive: 0, entries: [] });
-        saveData();
-        renderCitizenList();
-        selectedCitizenId = newId;
-        renderCitizenList();
-        const nc = citizens.find(c=>c.id===newId);
-        if(nc) { renderWorkbook(nc); updateActionButtons(nc); }
-    });
-    document.getElementById("refreshListBtn")?.addEventListener("click",()=>renderCitizenList());
-
-    loadData();
-    if(citizens.length && !selectedCitizenId) selectedCitizenId = citizens[0].id;
-    renderCitizenList();
-    if(selectedCitizenId) {
-        const sel = citizens.find(c=>c.id===selectedCitizenId);
-        if(sel) { renderWorkbook(sel); updateActionButtons(sel); }
-    }
+load();renderOrgFilter();selectedId=citizens[0]?.id||null;render();
 </script>
 </body>
 </html>
